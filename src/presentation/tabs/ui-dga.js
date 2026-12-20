@@ -810,31 +810,13 @@ function onViewMeasurement(rec) {
     for (const g of DGA.GASES) {
       if (gases[g] === 0) kphGases[g] = true;
     }
-    const equipmentType = rec.equipment_type;
-    const mbaSubtype = equipmentType === DGA.EQUIPMENT_TYPES.MBA
-      ? (rec.mba_subtype === DGA.MBA_SUBTYPES.COMM_OLTC ? DGA.MBA_SUBTYPES.COMM_OLTC : DGA.MBA_SUBTYPES.NO_OLTC)
-      : null;
-    const logicMeasurement = { equipmentType, manufacturer: rec.manufacturer, mbaSubtype };
-    const standard = DGA.resolveStandard(logicMeasurement, toManufacturerStandardsForLogic(_allStandards));
-    const tcg = DGA.computeTCG(gases);
-    const evalRows = DGA.evaluateAbsolute(gases, standard.limits, kphGases);
-    const overall = DGA.overallVerdict(evalRows);
-    const exceedCount = DGA.countExceedTypical(gases, equipmentType, logicMeasurement);
-    const ratios = DGA.computeRatios(gases);
-    const diagnosis = DGA.diagnoseGasFault(gases, equipmentType, standard.pdThreshold, kphGases);
-    const bushingCodes = equipmentType === DGA.EQUIPMENT_TYPES.BUSHING ? DGA.diagnoseBushingRatios(ratios) : [];
-    let applicability = DGA.ratioApplicability(exceedCount);
-    if (Object.keys(kphGases).length > 0 && exceedCount === 0) {
-      applicability = "Không có hiệu lực — các khí đều dưới ngưỡng phát hiện (KPH) hoặc trong khoảng điển hình (Điều 54 QĐ1901 & IEC 60599)";
-    }
-    const duval = DGA.diagnoseDuval1(gases, kphGases);
-    const condemningRows = DGA.evaluateCondemning(gases, standard.condemning);
-    const additionalRatios = DGA.diagnoseAdditionalRatios(gases, n2, o2);
-    const bang63Percent = DGA.computeTotalDissolvedGasPercent(gases, n2, o2);
-    const bang63 = DGA.evaluateBang63(bang63Percent, rec.bang63_voltage_class || "110-220", !!rec.bang63_applicable);
-    bang63.value = bang63Percent;
-    const recs = DGA.buildRecommendations({ overallOk: overall === "Đạt", exceedCount, diagnosis, duval, rateRows: null, condemningRows, additionalRatios, bang63, equipmentType, bushingCodes, gases });
-    const overallStatus = DGA.computeOverallStatus({ overallOk: overall === "Đạt", exceedCount, diagnosis, priorDiagnosis: null, rateRows: null, condemningRows });
+    // Cùng hàm thuần với onAnalyze() (src/data/io/dga-analysis.js); history: null = xem nhanh, không tính tốc độ sinh khí.
+    const analysis = DgaAnalysis.analyzeGasMeasurement(DGA, {
+      measurement: rec, gases, kphGases, n2, o2,
+      standards: toManufacturerStandardsForLogic(_allStandards), history: null,
+    });
+    const { tcg, evalRows, overall, diagnosis, bushingCodes, standard, ratios, applicability, duval, recs,
+      condemningRows, overallStatus, additionalRatios, bang63 } = analysis;
 
     _lastAnalysis = { measurement: rec, tcg, evalRows, overall, diagnosis, bushingCodes, standard, ratios, applicability, duval, rateRows: null, tcgRate: null, prior: null, recs, condemningRows, overallStatus, additionalRatios, bang63, peerAnomaly: null, similarCases: null, kphGases };
     renderResults(_lastAnalysis);
@@ -1102,49 +1084,10 @@ async function onAnalyze() {
   // bình thường ngay sau đó (không có return ở đây).
   warnIfEmptyMainGas();
 
-  // 1) Xác định tiêu chuẩn áp dụng: NSX nếu có cấu hình đầy đủ; ngược lại, tiêu chuẩn
-  //    CHẶT HƠN giữa QĐ1901 và bảng tham khảo tương ứng của IEC 60599:2022 Annex A
-  //    (hoặc trực tiếp IEC Annex A khi QĐ1901 chưa có bảng riêng — sứ xuyên).
-  const logicMeasurement = { equipmentType: measurement.equipment_type, manufacturer: measurement.manufacturer, mbaSubtype };
-  const standard = DGA.resolveStandard(logicMeasurement, toManufacturerStandardsForLogic(_allStandards));
-
-  // 2) TCG + đánh giá tuyệt đối
-  const tcg = DGA.computeTCG(gases);
-  const evalRows = DGA.evaluateAbsolute(gases, standard.limits, kphGases);
-  const overall = DGA.overallVerdict(evalRows);
-  const exceedCount = DGA.countExceedTypical(gases, measurement.equipment_type, logicMeasurement);
-
-  // 3) Ba/bốn tỷ số khí cơ bản + chẩn đoán mã khiếm khuyết — DGA.diagnoseGasFault() tự
-  //    chọn ĐÚNG bảng theo loại thiết bị: sứ xuyên dùng Table A.10 (Annex A.5.3, ưu tiên,
-  //    tự rơi về Table 1 nếu không mã nào khớp); MBA/TI/TU/Khác dùng thẳng Table 1/Bảng 66
-  //    (với TI/TU, ngưỡng PD 0,2 theo Annex A.4.3 — standard.pdThreshold đã resolve sẵn).
-  const ratios = DGA.computeRatios(gases);
-  const diagnosis = DGA.diagnoseGasFault(gases, measurement.equipment_type, standard.pdThreshold, kphGases);
-  const bushingCodes = measurement.equipment_type === DGA.EQUIPMENT_TYPES.BUSHING
-    ? DGA.diagnoseBushingRatios(ratios)
-    : [];
-  let applicability = DGA.ratioApplicability(exceedCount);
-  if (Object.keys(kphGases).length > 0 && exceedCount === 0) {
-    applicability = "Không có hiệu lực — các khí đều dưới ngưỡng phát hiện (KPH) hoặc trong khoảng điển hình (Điều 54 QĐ1901 & IEC 60599)";
-  }
-
-  // 3bis) Chẩn đoán Tam giác Duval 1 (Annex B, Figure B.3)
-  const duval = DGA.diagnoseDuval1(gases, kphGases);
-
-  // 3ter) Ngưỡng LOẠI BỎ riêng của nhà sản xuất (nếu có cấu hình) — cảnh báo nghiêm
-  //    trọng hơn mức "không đạt" thông thường, độc lập với ngưỡng tuyệt đối ở trên.
-  const condemningRows = DGA.evaluateCondemning(gases, standard.condemning);
-
-  // 3quat) "Đánh giá các tỷ lệ bổ sung" (Điều 54, ngay sau Bảng 66) + Tổng hàm lượng
-  //    khí hòa tan (Bảng 63) — xem diagnoseAdditionalRatios()/computeTotalDissolvedGasPercent()/
-  //    evaluateBang63() ở dga-logic.js. Cả 2 đều tùy chọn/tham khảo, không ảnh hưởng
-  //    overallStatus (chỉ đưa vào recs khi rơi vào điều kiện cảnh báo, xem buildRecommendations()).
-  const additionalRatios = DGA.diagnoseAdditionalRatios(gases, n2, o2);
-  const bang63Percent = DGA.computeTotalDissolvedGasPercent(gases, n2, o2);
-  const bang63 = DGA.evaluateBang63(bang63Percent, bang63VoltageClass, bang63Applicable);
-  bang63.value = bang63Percent;
-
-  // 4) Tốc độ sinh khí — tìm lần đo gần nhất trước đó cùng Trạm+Thiết bị+Pha
+  // 1)–5bis) Tiêu chuẩn áp dụng, đánh giá tuyệt đối, tỷ số khí + chẩn đoán, Duval, ngưỡng loại bỏ, tỷ lệ bổ sung +
+  //    Bảng 63, tốc độ sinh khí so với lần đo liền trước cùng Trạm+Thiết bị+Pha, khuyến cáo, trạng thái tổng thể —
+  //    tính ở hàm thuần DgaAnalysis.analyzeGasMeasurement() (src/data/io/dga-analysis.js), dùng chung với xem lại từ
+  //    Lịch sử và cầu nối SiteTest để kết quả/BBTN không lệch nhau. Cần toàn bộ lịch sử đo để tìm lần liền trước.
   let all;
   try {
     all = await Storage.listMeasurements();
@@ -1152,39 +1095,12 @@ async function onAnalyze() {
     notifyError(storageErrorMessage(err));
     return;
   }
-  const prior = all
-    .filter((r) => r.tram === measurement.tram && r.thiet_bi === measurement.thiet_bi && r.pha === measurement.pha)
-    .filter((r) => new Date(r.sample_date) < new Date(measurement.sample_date))
-    .sort((a, b) => new Date(b.sample_date) - new Date(a.sample_date))[0];
-
-  let rateRows = null;
-  let priorDiagnosis = null;
-  let tcgRate = null;
-  if (prior) {
-    // prior đọc từ Storage.listMeasurements() nên khí lưu key CHỮ THƯỜNG (h2, ch4...
-    // xem normalizeGasKeys() ở storage.js) — phải chuẩn hóa lại về chữ HOA (H2, CH4...)
-    // bằng recordGases() (ui-standards.js) trước khi đưa vào computeRateOfChange()/
-    // computeRatios(), nếu không mọi giá trị "trước" sẽ luôn đọc ra 0 (khóa không khớp
-    // "H2" != "h2"), làm sai lệch tốc độ sinh khí và cả priorDiagnosis bên dưới — cùng
-    // cách chuẩn hóa đã dùng đúng ở ui-history.js (renderRateTable()).
-    const priorGases = recordGases(prior);
-    const deltaDays = Math.round((new Date(measurement.sample_date) - new Date(prior.sample_date)) / 86400000);
-    rateRows = DGA.computeRateOfChange(priorGases, gases, deltaDays, standard.rate, measurement.equipment_type, kphGases);
-    // Chẩn đoán mã khiếm khuyết của lần đo liền trước — dùng để phát hiện "đổi loại lỗi"
-    // (điều kiện ALARM riêng của lưu đồ IEC 60599, xem computeOverallStatus()) — PHẢI dùng
-    // cùng diagnoseGasFault() (cùng bảng theo loại thiết bị) để so sánh cho đúng nghĩa,
-    // không dùng lại diagnoseRatios() trần (sẽ luôn là Table 1 kể cả với sứ xuyên).
-    // Khí KPH (lưu = 0) của lần đo trước cũng làm tỷ số mất hiệu lực — cùng quy ước với
-    // computeGasAlerts() (ui-alerts.js) để 2 tab luôn ra cùng kết luận "đổi loại sự cố".
-    const priorKph = {};
-    for (const g of DGA.GASES) if (priorGases[g] === 0) priorKph[g] = true;
-    priorDiagnosis = DGA.diagnoseGasFault(priorGases, measurement.equipment_type, standard.pdThreshold, priorKph);
-    // Tốc độ sinh khí (%/tháng) của TỔNG lượng khí cháy (TCG) — cùng công thức %/tháng
-    // dùng cho từng khí ở trên nhưng KHÔNG có khoảng tham chiếu Bảng 65 riêng cho TCG
-    // (chỉ tham khảo). Hiện ở stat-card TCG (renderResults()) và điền vào BBTN khi xuất
-    // (tag {tcg_toc}, xem bbtn-export.js).
-    tcgRate = DGA.computeTcgRateOfChange(DGA.computeTCG(priorGases), tcg, deltaDays);
-  }
+  const analysis = DgaAnalysis.analyzeGasMeasurement(DGA, {
+    measurement, gases, kphGases, n2, o2, bang63VoltageClass, bang63Applicable,
+    standards: toManufacturerStandardsForLogic(_allStandards), history: all,
+  });
+  const { tcg, evalRows, overall, diagnosis, bushingCodes, standard, ratios, applicability, duval, condemningRows,
+    additionalRatios, bang63, rateRows, tcgRate, prior, recs, overallStatus } = analysis;
 
   // 4bis) "So với đàn" (đề xuất #2) — phát hiện thiết bị lệch khỏi số đông trong nhóm
   //    thiết bị TƯƠNG TỰ (cùng loại/cấp điện áp/hãng SX, nới dần nếu thiếu dữ liệu),
@@ -1209,15 +1125,6 @@ async function onAnalyze() {
       evaluation: evaluateHistoricalCase(record),
     })),
   };
-
-  // 5) Khuyến cáo tổng hợp
-  const recs = DGA.buildRecommendations({ overallOk: overall === "Đạt", exceedCount, diagnosis, duval, rateRows, condemningRows, additionalRatios, bang63, equipmentType: measurement.equipment_type, bushingCodes, gases });
-
-  // 5bis) Trạng thái tổng thể (Bình thường/Cảnh báo/Báo động) — số hóa lưu đồ Hình 1
-  //    IEC 60599:2022; xem giải thích đầy đủ ở tab "Quy trình đánh giá".
-  const overallStatus = DGA.computeOverallStatus({
-    overallOk: overall === "Đạt", exceedCount, diagnosis, priorDiagnosis, rateRows, condemningRows,
-  });
 
   _lastAnalysis = { measurement, tcg, evalRows, overall, diagnosis, bushingCodes, standard, ratios, applicability, duval, rateRows, tcgRate, prior, recs, condemningRows, overallStatus, additionalRatios, bang63, peerAnomaly, similarCases, kphGases };
   renderResults({ tcg, evalRows, overall, diagnosis, bushingCodes, standard, ratios, applicability, duval, rateRows, tcgRate, prior, recs, condemningRows, overallStatus, additionalRatios, bang63, peerAnomaly, similarCases, kphGases });

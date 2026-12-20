@@ -220,6 +220,7 @@ dga-webapp/
 │   │       ├── bbtn-import.js         # Trích xuất BBTN PDF/Word (pdf.js + regex + OCR) — ES module
 │   │       ├── nameplate-import.js    # Đọc biển nhãn thiết bị (Tesseract OCR) — ES module
 │   │       ├── bbtn-export.js         # Xuất BBTN khí hòa tan PTC3/BM.15 (.docx, docxtemplater)
+│   │       ├── dga-analysis.js        # Hàm thuần analyzeGasMeasurement(): đánh giá khí + tốc độ sinh khí + kết luận (dùng chung onAnalyze, xem Lịch sử, cầu nối SiteTest)
 │   │       ├── mba-oil-bbtn.js, mba-oil-bbtn-export.js # Đọc/xuất BBTN lý-hóa dầu MBA + OLTC
 │   │       ├── oil-bbtn.js            # BBTN dầu 3 pha TI/TU/Sứ xuyên
 │   │       ├── device-specs.js        # Thông số kỹ thuật thiết bị từ BBTN cũ
@@ -412,6 +413,8 @@ Hệ thống tích hợp kết quả đánh giá thành 3 cấp độ:
 - 🟢 **Bình thường (NORMAL):** Tất cả các khí và chỉ tiêu dầu nằm trong giới hạn cho phép, tốc độ tăng bình thường.
 - 🟡 **Cảnh báo (ALERT):** Có khí vượt ngưỡng điển hình Bảng 64/Table A.2, hoặc tốc độ tăng vượt Bảng 65, hoặc xuất hiện mã quá nhiệt nhẹ T1.
 - 🔴 **Báo động (ALARM):** Xuất hiện mã sự cố năng lượng cao (D1, D2, T3, TP), hoặc vượt Ngưỡng loại bỏ của nhà sản xuất (`Condemning Limit`), hoặc nhiều khí tăng vọt đột biến.
+
+Toàn bộ chuỗi 5.1–5.9 cho một lần đo khí được gom trong hàm thuần `DgaAnalysis.analyzeGasMeasurement(DGA, input)` (`src/data/io/dga-analysis.js`). Nút "Phân tích & Lưu", xem lại từ Lịch sử và cầu nối SiteTest cùng gọi hàm này nên kết quả không lệch nhau; `tests/dga-analysis.test.js` giữ đối chiếu với cách tính cũ.
 
 ---
 

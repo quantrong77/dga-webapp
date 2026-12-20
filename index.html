@@ -71,7 +71,7 @@
     if (typeof caches !== "undefined") {
       caches.keys().then(function(keys) {
         keys.forEach(function(k) {
-          if (k !== "dga-offline-v111-quan-tri-canh-user") {
+          if (k !== "dga-offline-v112-sitetest-bridge") {
             caches.delete(k);
           }
         });
@@ -4746,6 +4746,7 @@
   <script src="src/presentation/tabs/ui-dga-workflow.js" defer></script>
   <script src="src/presentation/tabs/ui-dga.js" defer></script>
   <script src="src/data/io/bbtn-export.js" defer></script>
+  <script src="src/data/io/dga-analysis.js" defer></script>
   <script src="src/data/io/mba-oil-bbtn.js" defer></script>
   <script src="src/data/io/mba-oil-bbtn-export.js" defer></script>
   <script src="src/data/io/device-specs.js" defer></script>

@@ -4,7 +4,7 @@
  * hàng đợi và tự động đồng bộ (Outbox Sync Pattern).
  */
 
-const CACHE_NAME = "dga-offline-v111-quan-tri-canh-user";
+const CACHE_NAME = "dga-offline-v112-sitetest-bridge";
 
 const PRECACHE_ASSETS = [
   "./",
@@ -100,6 +100,7 @@ const PRECACHE_ASSETS = [
   "./src/presentation/tabs/ui-alerts.js",
   "./src/presentation/tabs/ui-feedback.js",
   "./src/data/io/bbtn-export.js",
+  "./src/data/io/dga-analysis.js",
   "./src/data/io/bbtn-import.js",
   "./src/data/io/nameplate-import.js",
   "./src/data/io/mba-oil-bbtn.js",
