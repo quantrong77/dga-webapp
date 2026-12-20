@@ -80,7 +80,8 @@ async function initApp() {
   const bbtnInput = $("f_bbtn");
   if (bbtnInput && $("tab-dga") && !$("tab-dga").classList.contains("hidden")) {
     bbtnInput.focus();
-  }
+  }  // Mở từ Site Test Report (?bridge=sitetest): hiện khối gửi kết quả dầu — ui-sitetest-bridge.js
+  if (typeof setupSiteTestBridge === "function") setupSiteTestBridge();
 }
 
 /** Tên/vai trò người dùng ở thanh trên + hiện tab "Quản trị" cho Admin (hoặc khi tắt Auth). */

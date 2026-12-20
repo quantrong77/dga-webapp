@@ -221,6 +221,7 @@ dga-webapp/
 │   │       ├── nameplate-import.js    # Đọc biển nhãn thiết bị (Tesseract OCR) — ES module
 │   │       ├── bbtn-export.js         # Xuất BBTN khí hòa tan PTC3/BM.15 (.docx, docxtemplater)
 │   │       ├── dga-analysis.js        # Hàm thuần analyzeGasMeasurement(): đánh giá khí + tốc độ sinh khí + kết luận (dùng chung onAnalyze, xem Lịch sử, cầu nối SiteTest)
+│   │       ├── sitetest-bridge.js     # Cầu nối sang Site Test Report (?bridge=sitetest): danh mục, biên bản, đánh giá; UI ở tabs/ui-sitetest-bridge.js
 │   │       ├── mba-oil-bbtn.js, mba-oil-bbtn-export.js # Đọc/xuất BBTN lý-hóa dầu MBA + OLTC
 │   │       ├── oil-bbtn.js            # BBTN dầu 3 pha TI/TU/Sứ xuyên
 │   │       ├── device-specs.js        # Thông số kỹ thuật thiết bị từ BBTN cũ

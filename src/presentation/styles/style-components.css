@@ -927,3 +927,20 @@ body.is-saving .btn.primary, body.is-saving .btn.danger { opacity: 0.6; cursor: 
 }
 .note-tip-pop.hidden { display: none; }
 .note-tip-pop strong { color: inherit; }
+
+/* Khối "Gửi kết quả dầu sang Site Test Report" (?bridge=sitetest) — ui-sitetest-bridge.js */
+.stb-panel { margin: 12px 16px 16px; padding: 16px 18px; background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius-xl); }
+.stb-title { margin: 0 0 4px; font-size: var(--text-lg); }
+.stb-lead { margin: 0 0 12px; max-width: 72ch; font-size: var(--text-sm); }
+.stb-pick { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; }
+.stb-pick label { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); font-weight: var(--font-semibold); min-width: 180px; }
+.stb-list { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.stb-list legend { font-size: var(--text-sm); font-weight: var(--font-semibold); padding: 0 4px; }
+.stb-rep { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; }
+.stb-rep input { flex: none; }
+.stb-empty { margin: 4px 0; font-size: var(--text-sm); }
+.stb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.stb-status { margin: 10px 0 0; font-size: var(--text-sm); min-height: 1.4em; }
+.stb-status[data-tone="ok"] { color: var(--ok); }
+.stb-status[data-tone="warn"] { color: var(--warn); }
+.stb-status[data-tone="bad"] { color: var(--bad); }
