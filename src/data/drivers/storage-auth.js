@@ -34,6 +34,11 @@ const Auth = {
     return !!(this.current && this.current.role === "viewer");
   },
 
+  /** Tự đăng ký xong nhưng Admin chưa duyệt — server chặn mọi thao tác đọc/ghi (requireSession()). */
+  isPending() {
+    return !!(this.current && this.current.role === "pending");
+  },
+
   isUser() {
     return !!(this.current && (this.current.role === "user" || this.current.role === "admin"));
   },

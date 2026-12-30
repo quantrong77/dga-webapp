@@ -166,9 +166,11 @@ Mỗi lần sửa `config.js` (hoặc cập nhật mã nguồn mới) và đẩy
 
    | Giá trị | Ý nghĩa | Khi nào dùng |
    |---|---|---|
-   | `"open"` | Ai có link trang web cũng tự đăng ký được (quyền mặc định: User) | Chỉ trong thời gian đầu, khi mời mọi người đăng ký |
+   | `"open"` | Ai có link trang web cũng tự đăng ký được, nhưng phải **chờ Admin duyệt** ở **Quản trị → Người dùng** mới xem được dữ liệu | Khi mời mọi người tự đăng ký |
    | `"domain"` + `ALLOWED_EMAIL_DOMAIN = "tenmien.vn"` | Chỉ email đúng tên miền tự đăng ký được | Đơn vị dùng email theo tên miền riêng |
    | `"closed"` | Không ai tự đăng ký; Admin tạo tài khoản ở **Quản trị → Người dùng** và gửi mật khẩu tạm (người dùng bị bắt đổi ở lần đăng nhập đầu) | **Khuyến nghị** khi đã vận hành ổn định |
+
+   Bước chờ duyệt áp dụng cho cả `"open"` và `"domain"` (hằng số `NEW_ACCOUNT_APPROVAL = true`). Tài khoản có từ trước và tài khoản do Admin tạo không phải chờ.
 
    Sau khi sửa `Code.gs` phải **triển khai phiên bản mới** (mục 8.1) mới có hiệu lực.
 4. Phân quyền trong **Quản trị → Người dùng**:

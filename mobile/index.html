@@ -84,6 +84,13 @@
         <div class="auth-switch">Đã có tài khoản? <a href="#" id="linkShowLogin">Đăng nhập</a></div>
       </div>
 
+      <div id="authPendingView" class="hidden">
+        <p><strong>Tài khoản đang chờ duyệt</strong></p>
+        <p><b id="authPendingEmail"></b> đã đăng ký xong. Bạn xem và nhập được dữ liệu sau khi Admin duyệt.</p>
+        <button type="button" id="btnPendingCheck" class="btn btn-primary" style="margin-top:14px;">Kiểm tra lại</button>
+        <div class="auth-switch"><a href="#" id="btnPendingLogout">Đăng xuất</a></div>
+      </div>
+
       <div id="authSpinner" class="auth-spinner hidden"><div class="spinner"></div><span id="authSpinnerText"></span></div>
     </div>
   </section>

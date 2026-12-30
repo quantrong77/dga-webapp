@@ -4,7 +4,7 @@
  * hàng đợi và tự động đồng bộ (Outbox Sync Pattern).
  */
 
-const CACHE_NAME = "dga-offline-v112-sitetest-bridge";
+const CACHE_NAME = "dga-offline-v113-duyet-tai-khoan";
 
 const PRECACHE_ASSETS = [
   "./",

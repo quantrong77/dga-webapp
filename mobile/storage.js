@@ -263,6 +263,10 @@ const Auth = {
     return !!(this.current && this.current.role === "viewer");
   },
 
+  isPending() {
+    return !!(this.current && this.current.role === "pending");
+  },
+
   isUser() {
     return !!(this.current && (this.current.role === "user" || this.current.role === "admin"));
   },

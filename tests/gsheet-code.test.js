@@ -161,10 +161,13 @@ function callPost(ctx, action, body) {
   return JSON.parse(ctx.doPost(e).getContent());
 }
 
-/** Đăng ký 1 tài khoản mới rồi trả về { token, email, role } — tiện dùng lặp lại. */
+/** Đăng ký 1 tài khoản mới rồi trả về { token, email, role } — tiện dùng lặp lại. Người thường được
+ *  duyệt luôn thành "user" (gọi thẳng hàm nội bộ) để các test khác không phải lặp bước duyệt;
+ *  bước chờ duyệt có nhóm test riêng, dùng callPost(ctx, "register", ...) trực tiếp. */
 function registerUser(ctx, email, password) {
   const res = callPost(ctx, "register", { email, password: password || "matkhau123" });
   if (res.error) throw new Error("registerUser lỗi: " + res.error);
+  if (res.role === "pending") res.role = ctx.actionSetUserRole({ email, role: "user" }).role;
   return res;
 }
 
@@ -174,7 +177,7 @@ describe("Đăng ký / đăng nhập cơ bản (hồi quy — không phải tín
     const admin = registerUser(ctx, "quantrong77@gmail.com");
     expect(admin.role).toBe("admin");
   });
-  test("email khác mặc định role user; sai mật khẩu/email không đăng nhập được", () => {
+  test("email khác được duyệt thành user; sai mật khẩu/email không đăng nhập được", () => {
     const { ctx } = createSandbox();
     const u = registerUser(ctx, "ky.su.a@vidu.com");
     expect(u.role).toBe("user");
@@ -239,6 +242,62 @@ describe("Vai trò 'viewer' — chỉ đọc, không ghi dữ liệu thiết b�
     const u = registerUser(ctx, "u2@vidu.com");
     const res = callPost(ctx, "setUserRole", { token: admin.token, email: u.email, role: "superadmin" });
     expect(res.role).toBe("user");
+  });
+});
+
+describe("Duyệt tài khoản mới (NEW_ACCOUNT_APPROVAL)", () => {
+  const signUp = (ctx, email) => callPost(ctx, "register", { email, password: "matkhau123" });
+
+  test("người tự đăng ký chờ duyệt: chỉ gọi được me/đổi mật khẩu, mọi thao tác đọc/ghi khác bị chặn", () => {
+    const { ctx, sheets } = createSandbox();
+    const token = signUp(ctx, "moi@vidu.com").token;
+    expect(callGet(ctx, "me", { token })).toMatchObject({ email: "moi@vidu.com", role: "pending" });
+
+    // Quét tên action từ chính mã nguồn: action thêm mới về sau tự được kiểm tra, không lo sót.
+    const actions = (from, to) => [...new Set([...SOURCE.slice(SOURCE.indexOf(from), SOURCE.indexOf(to)).matchAll(/action === "(\w+)"/g)].map((m) => m[1]))];
+    const gets = actions("function doGet(", "function doPost(").filter((a) => !["registrationInfo", "me"].includes(a));
+    const posts = actions("function doPost(", "function requireSession(").filter(
+      (a) => !["register", "login", "googleLogin", "logout", "changePassword"].includes(a));
+    expect(gets.length).toBeGreaterThan(8);
+    expect(posts.length).toBeGreaterThan(15);
+    gets.forEach((a) => expect([a, callGet(ctx, a, { token, id: "x" }).error]).toEqual([a, expect.stringMatching(/chờ Admin duyệt/)]));
+    posts.forEach((a) => expect([a, callPost(ctx, a, { token, id: "x", email: "moi@vidu.com", role: "admin", record: { id: "r1" } }).error])
+      .toEqual([a, expect.stringMatching(/chờ Admin duyệt/)]));
+    expect(sheets.has("measurements")).toBe(false);
+
+    const changed = callPost(ctx, "changePassword", { token, oldPassword: "matkhau123", newPassword: "matkhau456" });
+    expect(changed.role).toBe("pending");
+    expect(callGet(ctx, "listMeasurements", { token: changed.token }).error).toMatch(/chờ Admin duyệt/);
+  });
+
+  test("Admin duyệt xong thì phiên đang mở dùng được ngay; đưa về chờ duyệt thì bị chặn lại ngay", () => {
+    const { ctx } = createSandbox();
+    const admin = registerUser(ctx, "quantrong77@gmail.com");
+    const u = signUp(ctx, "moi@vidu.com");
+    expect(callGet(ctx, "listUsers", { token: admin.token }).find((x) => x.email === u.email).role).toBe("pending");
+    expect(callPost(ctx, "setUserRole", { token: admin.token, email: u.email, role: "user" }).role).toBe("user");
+    expect(callGet(ctx, "listMeasurements", { token: u.token })).toEqual([]);
+    expect(callPost(ctx, "addMeasurement", { token: u.token, record: { id: "m1" } }).error).toBeUndefined();
+    expect(callPost(ctx, "setUserRole", { token: admin.token, email: u.email, role: "pending" }).role).toBe("pending");
+    expect(callGet(ctx, "listMeasurements", { token: u.token }).error).toMatch(/chờ Admin duyệt/);
+  });
+
+  test("tài khoản do Admin tạo không phải chờ duyệt; NEW_ACCOUNT_APPROVAL=false giữ cách cũ", () => {
+    const { ctx } = createSandbox();
+    const admin = registerUser(ctx, "quantrong77@gmail.com");
+    expect(callPost(ctx, "adminCreateUser", { token: admin.token, email: "a@vidu.com", role: "user" }).role).toBe("user");
+    const off = createSandbox({ "const NEW_ACCOUNT_APPROVAL = true;": "const NEW_ACCOUNT_APPROVAL = false;" });
+    expect(signUp(off.ctx, "b@vidu.com").role).toBe("user");
+  });
+
+  test("đăng nhập Google lần đầu cũng chờ duyệt; người đã có tài khoản giữ nguyên quyền", () => {
+    const { ctx } = createSandbox(
+      { [SOURCE.match(/const GOOGLE_CLIENT_ID = ".*";/)[0]]: 'const GOOGLE_CLIENT_ID = "cid";' },
+      { fetch: (url) => ({ code: 200, body: JSON.stringify({ aud: "cid", email_verified: "true", email: decodeURIComponent(url.split("id_token=")[1]) }) }) },
+    );
+    registerUser(ctx, "cu@vidu.com");
+    expect(callPost(ctx, "googleLogin", { idToken: "moi@vidu.com" }).role).toBe("pending");
+    expect(callPost(ctx, "googleLogin", { idToken: "cu@vidu.com" }).role).toBe("user");
   });
 });
 

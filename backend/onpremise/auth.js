@@ -147,7 +147,12 @@ function getSession(token) {
   return s;
 }
 
-function requireSession(token, allowMustChange = false) {
+// Người tự đăng ký phải chờ Admin duyệt — cùng quy tắc với NEW_ACCOUNT_APPROVAL ở backend/gsheet/Code.gs.
+const NEW_ACCOUNT_APPROVAL = true;
+const PENDING_ROLE = "pending";
+
+/** allowRestricted: cho qua tài khoản chờ duyệt/đang dùng mật khẩu tạm — chỉ "me" và changePassword dùng. */
+function requireSession(token, allowRestricted = false) {
   const s = getSession(token);
   if (!s) {
     throw new Error("Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.");
@@ -156,10 +161,15 @@ function requireSession(token, allowMustChange = false) {
   if (!user) {
     throw new Error("Không tìm thấy người dùng cho phiên này.");
   }
-  if (!allowMustChange && String(user.must_change_password) === "1") {
+  if (!allowRestricted && user.role === PENDING_ROLE) {
+    throw new Error("Tài khoản của bạn đang chờ Admin duyệt — chưa xem/nhập được dữ liệu.");
+  }
+  if (!allowRestricted && String(user.must_change_password) === "1") {
     throw new Error("Bạn đang sử dụng mật khẩu tạm. Bắt buộc phải đổi mật khẩu trước khi thao tác tiếp.");
   }
-  return { ...user, token: s.token, role: s.role || user.role };
+  // Quyền lấy từ tài khoản, không lấy bản chép trong phiên: duyệt/đổi/thu hồi quyền có hiệu lực ngay,
+  // không phải đợi người dùng đăng nhập lại.
+  return { ...user, token: s.token, role: user.role || "user" };
 }
 
 function requireAdmin(token) {
@@ -225,7 +235,7 @@ function register(email, password) {
     email: norm,
     salt,
     password_hash: pwdHash,
-    role: "user",
+    role: NEW_ACCOUNT_APPROVAL ? PENDING_ROLE : "user",
     must_change_password: "0",
     created_at: now,
     last_login: now,
@@ -265,7 +275,12 @@ function changePassword(token, oldPassword, newPassword) {
     must_change_password: "0",
   });
 
-  return { ok: true, message: "Đổi mật khẩu thành công." };
+  // Giống actionChangePassword() (Code.gs): hủy mọi phiên cũ rồi cấp phiên mới. Client thay token đang lưu bằng
+  // token trả về (Auth.changePassword()) — thiếu token thì người dùng bị mất phiên ngay sau khi đổi mật khẩu.
+  const norm = normalizeEmail(user.email);
+  db.data.sessions = db.getTable("sessions").filter((s) => normalizeEmail(s.email) !== norm);
+  const fresh = createSession(user);
+  return { ok: true, message: "Đổi mật khẩu thành công.", token: fresh.token, email: user.email, role: user.role || "user", mustChangePassword: false };
 }
 
 function adminResetPassword(adminToken, targetEmail) {
@@ -360,7 +375,7 @@ function setUserRole(adminToken, targetEmail, newRole) {
   if (!user) return { error: "Không tìm thấy người dùng." };
 
   const validRoles = ["admin", "user", "viewer"];
-  const role = validRoles.includes(newRole) ? newRole : "user";
+  const role = newRole === PENDING_ROLE || validRoles.includes(newRole) ? newRole : "user";
   db.upsert("users", { id: user.id, role });
   return { ok: true, email: targetEmail, role };
 }

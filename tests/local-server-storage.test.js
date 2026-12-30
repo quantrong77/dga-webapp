@@ -90,10 +90,26 @@ describe("2. On-Premise Authentication & RBAC (backend/onpremise/auth.js)", () =
     const res = auth.register(testEmail, "password123");
     expect(res.error).toBeUndefined();
     expect(res.token).toBeDefined();
-    expect(res.role).toBe("user");
+    expect(res.role).toBe("pending");
 
-    const session = auth.requireSession(res.token);
-    expect(session.email).toBe(testEmail);
+    // Chờ duyệt: chỉ "me"/đổi mật khẩu đi qua (tham số thứ 2), mọi thao tác khác bị chặn.
+    expect(() => auth.requireSession(res.token)).toThrow(/chờ Admin duyệt/);
+    expect(auth.requireSession(res.token, true).role).toBe("pending");
+
+    // Duyệt/đổi quyền/đưa về chờ duyệt có hiệu lực ngay trên phiên đang mở.
+    auth.setUserRole(adminToken, testEmail, "admin");
+    expect(auth.requireAdmin(res.token).email).toBe(testEmail);
+    auth.setUserRole(adminToken, testEmail, "viewer");
+    expect(auth.requireSession(res.token).role).toBe("viewer");
+    expect(() => auth.requireAdmin(res.token)).toThrow(/Admin/);
+    expect(auth.setUserRole(adminToken, testEmail, "pending").role).toBe("pending");
+    expect(() => auth.requireSession(res.token)).toThrow(/chờ Admin duyệt/);
+
+    // Đổi mật khẩu: trả về phiên mới dùng được, phiên cũ bị hủy, vẫn ở trạng thái chờ duyệt.
+    const changed = auth.changePassword(res.token, "password123", "password456");
+    expect(changed).toMatchObject({ email: testEmail, role: "pending" });
+    expect(auth.requireSession(changed.token, true).email).toBe(testEmail);
+    expect(() => auth.requireSession(res.token, true)).toThrow(/không hợp lệ/);
   });
 
   test("Khóa tài khoản (Throttle) sau 5 lần nhập sai liên tiếp", () => {

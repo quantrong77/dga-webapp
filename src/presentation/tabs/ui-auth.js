@@ -158,8 +158,13 @@ async function init() {
 
 /** Vào giao diện chính sau khi có phiên hợp lệ. Tài khoản đang dùng mật khẩu TẠM do Admin cấp
  *  (Auth.current.mustChangePassword) phải đổi mật khẩu trước — server cũng chặn mọi thao tác
- *  khác cho tới lúc đó (requireSession(), Code.gs), nên initApp() chỉ chạy sau khi đổi xong. */
+ *  khác cho tới lúc đó (requireSession(), Code.gs), nên initApp() chỉ chạy sau khi đổi xong.
+ *  Tài khoản CHỜ DUYỆT (Auth.isPending()) dừng ở màn hình chờ, không nạp dữ liệu. */
 async function enterApp() {
+  if (Auth.isPending() && !Auth.current.mustChangePassword) {
+    showPendingScreen();
+    return;
+  }
   $("authOverlay").classList.add("hidden");
   appShellReady();
   if (Auth.current && Auth.current.mustChangePassword) {
@@ -169,7 +174,40 @@ async function enterApp() {
   await initApp();
 }
 
+function showPendingScreen() {
+  ["authLoginForm", "authRegisterForm", "authIntro", "googleSignInWrap", "authPendingNote"].forEach((id) => $(id).classList.add("hidden"));
+  $("authPendingEmail").textContent = Auth.current.email;
+  $("authPendingView").classList.remove("hidden");
+  $("authOverlay").classList.remove("hidden");
+}
+
+function setupPendingScreen() {
+  $("btnPendingCheck").addEventListener("click", async () => {
+    const note = $("authPendingNote");
+    note.classList.add("hidden");
+    setAuthLoading(true, "Đang kiểm tra...");
+    const session = await Auth.refresh();
+    setAuthLoading(false);
+    // Phiên hết hạn hoặc tài khoản đã bị xóa: quay lại màn hình đăng nhập.
+    if (!session) {
+      location.reload();
+      return;
+    }
+    if (Auth.isPending()) {
+      note.classList.remove("hidden");
+      return;
+    }
+    showToast("Tài khoản đã được duyệt.");
+    await enterApp();
+  });
+  $("btnPendingLogout").addEventListener("click", async () => {
+    await Auth.logout();
+    location.reload();
+  });
+}
+
 function setupAuthForms() {
+  setupPendingScreen();
   // Khung "Máy chủ CSDL nội bộ + tài khoản Admin mặc định" chỉ có ý nghĩa ở chế độ
   // On-Premise — ẩn sẵn trong index.html, chỉ hiện khi config.js chọn LOCAL_SERVER_URL.
   const serverBadge = $("authServerStatusBadge");
@@ -224,7 +262,7 @@ function setupAuthForms() {
     try {
       await Auth.register(email, password);
       setAuthLoading(false);
-      showToast("Đăng ký thành công!");
+      showToast(Auth.isPending() ? "Đã đăng ký, chờ Admin duyệt." : "Đăng ký thành công!");
       await enterApp();
     } catch (err) {
       setAuthLoading(false);
@@ -324,7 +362,7 @@ function setupChangePassword() {
       _forcedPasswordChange = false;
       closeModal();
       showToast("Đã đổi mật khẩu. Các thiết bị khác đang đăng nhập bằng tài khoản này đã bị đăng xuất.");
-      if (wasForced) await initApp();
+      if (wasForced) await enterApp();
     } catch (err) {
       errEl.textContent = (err && err.message) || String(err);
       errEl.classList.remove("hidden");

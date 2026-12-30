@@ -79,7 +79,7 @@ Khi app đang làm việc với máy chủ: ngay **bên trái** nút Database hi
 ### 2.2. Đăng ký và đăng nhập (chế độ Google Sheets / Supabase)
 
 1. Khi mở app sẽ hiện hộp thoại **"Đánh giá Dầu cách điện"**.
-2. **Lần đầu:** bấm **Đăng ký** → nhập email + mật khẩu (tối thiểu 6 ký tự) → bấm **Đăng ký**.
+2. **Lần đầu:** bấm **Đăng ký** → nhập email + mật khẩu (tối thiểu 6 ký tự) → bấm **Đăng ký**. App hiện **Tài khoản đang chờ duyệt**; sau khi Admin duyệt, bấm **Kiểm tra lại** để vào.
 3. **Các lần sau:** nhập email + mật khẩu → bấm **Đăng nhập**.
 4. Nếu app có bật **Đăng nhập bằng Google**, nút này hiện ở đầu hộp thoại — bấm và chọn tài khoản Google.
 5. Lần sau mở lại app, phiên đăng nhập được **tự khôi phục**.
@@ -733,6 +733,7 @@ Biểu tượng **Quản trị** trên thanh Menu bar ở đầu trang chỉ hi�
   - Hệ thống tự động sinh một **mật khẩu tạm ngẫu nhiên** và hiển thị trong hộp thoại thông báo kèm nút **Copy**.
   - *Lưu ý quan trọng:* Mật khẩu tạm chỉ hiển thị **duy nhất 1 lần**, ứng dụng không lưu lại mật khẩu này. Admin nên gửi email tài khoản qua tin nhắn và đọc mật khẩu tạm qua cuộc gọi (không gửi chung cả hai trong cùng một tin nhắn). Khi người dùng đăng nhập lần đầu bằng mật khẩu tạm, hệ thống sẽ **bắt buộc đổi sang mật khẩu cá nhân** mới được phép vào sử dụng ứng dụng.
 - **Danh sách tài khoản:** Bảng hiển thị thông tin toàn bộ tài khoản: Email, Vai trò hiện tại, Ngày đăng ký và Thời điểm đăng nhập gần nhất.
+- **Duyệt tài khoản mới:** người tự đăng ký nằm ở **đầu bảng** với nhãn **Chờ duyệt** và chưa xem được dữ liệu. Bấm **Duyệt: nhập liệu** (thành User) hoặc **Duyệt: chỉ xem** (thành Viewer); không nhận thì bấm **Xóa**. Người dùng không cần đăng nhập lại.
 - **Đổi vai trò người dùng:** Admin có thể thay đổi trực tiếp vai trò của bất kỳ tài khoản nào (User ⇄ Viewer ⇄ Admin) thông qua menu chọn tại cột Vai trò.
 - **Trạm phụ trách:** cột **Trạm phụ trách** cho biết user được xuất Excel dữ liệu của trạm nào. Bấm **Gán trạm** → tìm và tick các trạm (có nút chọn các trạm đang hiện / bỏ chọn tất cả) → **Lưu**. Danh sách trạm lấy từ danh mục trạm và các trạm đã có trong dữ liệu đo. Gán trạm **chỉ giới hạn xuất Excel** — user vẫn xem được dữ liệu mọi trạm. Admin không cần gán. Nếu cột ghi "(máy chủ chưa hỗ trợ)" thì cần triển khai lại bản Apps Script (Code.gs) mới.
 - **Đặt lại mật khẩu (Reset password):** Khi người dùng quên mật khẩu hoặc cần cấp lại, bấm nút đặt lại mật khẩu ở dòng tương ứng → hệ thống tạo mật khẩu tạm mới để Admin gửi cho người dùng.

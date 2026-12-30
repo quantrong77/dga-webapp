@@ -71,7 +71,7 @@
     if (typeof caches !== "undefined") {
       caches.keys().then(function(keys) {
         keys.forEach(function(k) {
-          if (k !== "dga-offline-v112-sitetest-bridge") {
+          if (k !== "dga-offline-v113-duyet-tai-khoan") {
             caches.delete(k);
           }
         });
@@ -165,7 +165,7 @@
       </div>
 
       <h2 id="authCardTitle">Đánh giá Dầu cách điện</h2>
-      <p class="note">Đăng nhập để xem và nhập dữ liệu. Xóa dữ liệu chỉ dành cho Admin.</p>
+      <p class="note" id="authIntro">Đăng nhập để xem và nhập dữ liệu. Xóa dữ liệu chỉ dành cho Admin.</p>
 
       <!-- Chỉ hiện khi config.js có GOOGLE_CLIENT_ID VÀ thư viện Google Identity Services
            tải thành công (xem initGoogleSignIn() trong app.js) — mặc định ẩn. -->
@@ -211,6 +211,15 @@
         <button id="btnAuthRegister" class="btn primary u-w-100pct u-mt-6px">Đăng ký</button>
         <p class="auth-error hidden" id="authRegisterError"></p>
         <p class="auth-switch">Đã có tài khoản? <a href="#" id="linkShowLogin">Đăng nhập</a></p>
+      </div>
+
+      <!-- Tài khoản tự đăng ký, Admin chưa duyệt — xem showPendingScreen() ở ui-auth.js. -->
+      <div id="authPendingView" class="hidden">
+        <p><strong>Tài khoản đang chờ duyệt</strong></p>
+        <p class="note"><b id="authPendingEmail"></b> đã đăng ký xong. Bạn xem và nhập được dữ liệu sau khi Admin duyệt.</p>
+        <button type="button" id="btnPendingCheck" class="btn primary u-w-100pct u-mt-6px">Kiểm tra lại</button>
+        <p class="note hidden" id="authPendingNote" role="status">Tài khoản chưa được duyệt. Bạn liên hệ Admin nếu cần gấp.</p>
+        <button type="button" id="btnPendingLogout" class="btn ghost u-w-100pct u-mt-6px">Đăng xuất</button>
       </div>
     </div>
   </div>
@@ -3261,7 +3270,7 @@
           <h3>2.2. Đăng ký và đăng nhập (chế độ Google Sheets / Supabase)</h3>
           <ol type="1">
           <li>Khi mở app sẽ hiện hộp thoại <strong>"Đánh giá Dầu cách điện"</strong>.</li>
-          <li><strong>Lần đầu:</strong> bấm <strong>Đăng ký</strong> → nhập email + mật khẩu (tối thiểu 6 ký tự) → bấm <strong>Đăng ký</strong>.</li>
+          <li><strong>Lần đầu:</strong> bấm <strong>Đăng ký</strong> → nhập email + mật khẩu (tối thiểu 6 ký tự) → bấm <strong>Đăng ký</strong>. App hiện <strong>Tài khoản đang chờ duyệt</strong>; sau khi Admin duyệt, bấm <strong>Kiểm tra lại</strong> để vào.</li>
           <li><strong>Các lần sau:</strong> nhập email + mật khẩu → bấm <strong>Đăng nhập</strong>.</li>
           <li>Nếu app có bật <strong>Đăng nhập bằng Google</strong>, nút này hiện ở đầu hộp thoại — bấm và chọn tài khoản Google.</li>
           <li>Lần sau mở lại app, phiên đăng nhập được <strong>tự khôi phục</strong>.</li>
@@ -4185,6 +4194,7 @@
           <li>Hệ thống tự động sinh một <strong>mật khẩu tạm ngẫu nhiên</strong> và hiển thị trong hộp thoại thông báo kèm nút <strong>Copy</strong>.</li>
           <li><em>Lưu ý quan trọng:</em> Mật khẩu tạm chỉ hiển thị <strong>duy nhất 1 lần</strong>, ứng dụng không lưu lại mật khẩu này. Admin nên gửi email tài khoản qua tin nhắn và đọc mật khẩu tạm qua cuộc gọi (không gửi chung cả hai trong cùng một tin nhắn). Khi người dùng đăng nhập lần đầu bằng mật khẩu tạm, hệ thống sẽ <strong>bắt buộc đổi sang mật khẩu cá nhân</strong> mới được phép vào sử dụng ứng dụng.</li>
           <li><strong>Danh sách tài khoản:</strong> Bảng hiển thị thông tin toàn bộ tài khoản: Email, Vai trò hiện tại, Ngày đăng ký và Thời điểm đăng nhập gần nhất.</li>
+          <li><strong>Duyệt tài khoản mới:</strong> người tự đăng ký nằm ở <strong>đầu bảng</strong> với nhãn <strong>Chờ duyệt</strong> và chưa xem được dữ liệu. Bấm <strong>Duyệt: nhập liệu</strong> (thành User) hoặc <strong>Duyệt: chỉ xem</strong> (thành Viewer); không nhận thì bấm <strong>Xóa</strong>. Người dùng không cần đăng nhập lại.</li>
           <li><strong>Đổi vai trò người dùng:</strong> Admin có thể thay đổi trực tiếp vai trò của bất kỳ tài khoản nào (User ⇄ Viewer ⇄ Admin) thông qua menu chọn tại cột Vai trò.</li>
           <li><strong>Trạm phụ trách:</strong> cột <strong>Trạm phụ trách</strong> cho biết user được xuất Excel dữ liệu của trạm nào. Bấm <strong>Gán trạm</strong> → tìm và tick các trạm (có nút chọn các trạm đang hiện / bỏ chọn tất cả) → <strong>Lưu</strong>. Danh sách trạm lấy từ danh mục trạm và các trạm đã có trong dữ liệu đo. Gán trạm <strong>chỉ giới hạn xuất Excel</strong> — user vẫn xem được dữ liệu mọi trạm. Admin không cần gán. Nếu cột ghi "(máy chủ chưa hỗ trợ)" thì cần triển khai lại bản Apps Script (Code.gs) mới.</li>
           <li><strong>Đặt lại mật khẩu (Reset password):</strong> Khi người dùng quên mật khẩu hoặc cần cấp lại, bấm nút đặt lại mật khẩu ở dòng tương ứng → hệ thống tạo mật khẩu tạm mới để Admin gửi cho người dùng.</li>
@@ -4334,7 +4344,9 @@
           Dầu OLTC, Tiêu chuẩn, Trạm...). Người dùng thường (User) tự nhập và lưu được Đo khí/Dầu MBA/Dầu OLTC, và
           sửa lại được các bản ghi do chính mình đã nhập — nhưng không sửa được bản ghi của người khác, không xóa
           được bản ghi nào, và không thêm/sửa được Tiêu chuẩn/Trạm (các mục đó vẫn chỉ Admin mới thao tác được).
-          Vai trò <strong>Viewer</strong> chỉ xem được dữ liệu, không nhập/sửa gì (vẫn gửi góp ý được).</p>
+          Vai trò <strong>Viewer</strong> chỉ xem được dữ liệu, không nhập/sửa gì (vẫn gửi góp ý được).
+          Người tự đăng ký nằm ở đầu bảng với nhãn <strong>Chờ duyệt</strong>, chưa xem được gì cho tới khi được duyệt.</p>
+        <p class="note hidden" id="usersPendingNote" role="status"></p>
 
         <!-- Tạo tài khoản trực tiếp — cần thiết khi đăng ký tự do đang bị đóng
              (REGISTRATION_MODE="closed"/"domain" ở backend/gsheet/Code.gs), nhưng để mở luôn cho mọi

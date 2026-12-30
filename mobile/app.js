@@ -106,7 +106,28 @@ function setAuthLoading(loading, text) {
   $("authSpinnerText").textContent = text || "";
 }
 
+function showPendingScreen() {
+  $("authLoginForm").classList.add("hidden");
+  $("authRegisterForm").classList.add("hidden");
+  $("authPendingEmail").textContent = Auth.current.email;
+  $("authPendingView").classList.remove("hidden");
+  showScreen("screenAuth");
+}
+
 function setupAuthForms() {
+  $("btnPendingCheck").addEventListener("click", async () => {
+    setAuthLoading(true, "Đang kiểm tra...");
+    const session = await Auth.refresh();
+    setAuthLoading(false);
+    if (!session) location.reload();
+    else if (Auth.isPending()) showToast("Tài khoản chưa được duyệt.");
+    else await loadApp();
+  });
+  $("btnPendingLogout").addEventListener("click", async (e) => {
+    e.preventDefault();
+    await Auth.logout();
+    location.reload();
+  });
   $("linkShowRegister").addEventListener("click", (e) => {
     e.preventDefault();
     $("authLoginForm").classList.add("hidden");
@@ -155,7 +176,7 @@ function setupAuthForms() {
     try {
       await Auth.register(email, password);
       setAuthLoading(false);
-      showToast("Đăng ký thành công!");
+      showToast(Auth.isPending() ? "Đã đăng ký, chờ Admin duyệt." : "Đăng ký thành công!");
       await loadApp();
     } catch (err) {
       setAuthLoading(false);
@@ -1556,7 +1577,9 @@ function userCardHtml(u) {
     <div class="list-card-meta" style="display:flex; align-items:center; gap:8px; margin-top:8px;">
       <span>Vai trò:</span>
       <select class="role-select" data-role-select ${isSelf ? "disabled" : ""}>
-        <option value="user" ${u.role !== "admin" ? "selected" : ""}>User</option>
+        ${u.role === "pending" ? '<option value="pending" selected disabled>Chờ duyệt</option>' : ""}
+        <option value="user" ${u.role === "user" ? "selected" : ""}>User</option>
+        <option value="viewer" ${u.role === "viewer" ? "selected" : ""}>Viewer</option>
         <option value="admin" ${u.role === "admin" ? "selected" : ""}>Admin</option>
       </select>
     </div>
@@ -1565,7 +1588,7 @@ function userCardHtml(u) {
 }
 async function refreshUsersUI() {
   const users = await Auth.listUsers();
-  const sorted = users.slice().sort((a, b) => (a.email || "").localeCompare(b.email || ""));
+  const sorted = users.slice().sort((a, b) => (b.role === "pending") - (a.role === "pending") || (a.email || "").localeCompare(b.email || ""));
   $("usersEmpty").classList.toggle("hidden", sorted.length > 0);
   $("usersList").innerHTML = sorted.map(userCardHtml).join("");
   $("usersList").querySelectorAll(".list-card").forEach((card) => {
@@ -1681,6 +1704,10 @@ async function applyRegulationOverrides() {
 }
 
 async function loadApp() {
+  if (Auth.enabled && Auth.isPending()) {
+    showPendingScreen();
+    return;
+  }
   showScreen("screenEntry");
   await applyRegulationOverrides();
   try {

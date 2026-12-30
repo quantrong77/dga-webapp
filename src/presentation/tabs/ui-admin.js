@@ -9,9 +9,14 @@ async function refreshUsersUI() {
   tbody.innerHTML = "";
   $("usersEmpty").classList.toggle("hidden", users.length > 0);
 
+  const isPending = (u) => u.role === "pending";
+  const pendingCount = users.filter(isPending).length;
+  $("usersPendingNote").classList.toggle("hidden", pendingCount === 0);
+  $("usersPendingNote").innerHTML = `<span class="pill warn">${pendingCount} tài khoản chờ duyệt</span>`;
+
   users
     .slice()
-    .sort((a, b) => (a.email || "").localeCompare(b.email || ""))
+    .sort((a, b) => isPending(b) - isPending(a) || (a.email || "").localeCompare(b.email || ""))
     .forEach((u) => {
       const isSelf = Auth.current && Auth.current.email === u.email;
       const tr = document.createElement("tr");
@@ -42,7 +47,8 @@ async function refreshUsersUI() {
           await refreshUsersUI();
         }
       });
-      roleCell.appendChild(sel);
+      if (isPending(u)) renderPendingRole(roleCell, u.email);
+      else roleCell.appendChild(sel);
 
       // Trạm phụ trách — giới hạn XUẤT EXCEL của user (Admin luôn xuất được tất cả, không cần gán).
       const stCell = tr.children[2];
@@ -102,6 +108,31 @@ async function refreshUsersUI() {
       }
       tbody.appendChild(tr);
     });
+}
+
+/** Ô "Vai trò" của tài khoản chờ duyệt: nhãn + 2 nút duyệt (muốn cấp Admin thì đổi vai trò sau khi duyệt). */
+function renderPendingRole(cell, email) {
+  cell.innerHTML = '<span class="pill warn">Chờ duyệt</span> ';
+  const buttons = [["user", "Duyệt: nhập liệu", "btn xs primary"], ["viewer", "Duyệt: chỉ xem", "btn xs ghost"]].map(([role, label, cls]) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = cls;
+    btn.style.margin = "2px";
+    btn.textContent = label;
+    btn.setAttribute("aria-label", `${label} — ${email}`);
+    btn.addEventListener("click", async () => {
+      buttons.forEach((b) => (b.disabled = true));
+      try {
+        await Auth.setUserRole(email, role);
+        showToast(`Đã duyệt ${email}.`);
+      } catch (err) {
+        notifyError("Duyệt thất bại: " + ((err && err.message) || err));
+      }
+      await refreshUsersUI();
+    });
+    cell.appendChild(btn);
+    return btn;
+  });
 }
 
 // ---------------------------------------------------------------------

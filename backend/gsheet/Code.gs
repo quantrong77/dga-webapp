@@ -25,9 +25,10 @@
  *    dữ liệu. Mật khẩu được băm (SHA-256 + salt ngẫu nhiên riêng từng user)
  *    trước khi lưu vào sheet "users" — KHÔNG lưu mật khẩu gốc.
  *  - Email trong hằng số ADMIN_EMAIL bên dưới sẽ TỰ ĐỘNG được cấp quyền "admin"
- *    ngay khi đăng ký (chỉ áp dụng đúng email đó). Mọi email khác mặc định là
- *    "user" — Admin có thể nâng quyền cho người khác sau trong tab "Quản trị"
- *    của web app.
+ *    ngay khi đăng ký (chỉ áp dụng đúng email đó). Mọi email khác tự đăng ký
+ *    (mật khẩu hoặc Google) nhận role "pending" — CHỜ DUYỆT, không đọc/ghi được gì
+ *    cho tới khi Admin duyệt ở tab "Quản trị" (xem NEW_ACCOUNT_APPROVAL). Tài khoản
+ *    có từ trước và tài khoản do Admin tạo KHÔNG phải chờ duyệt.
  *  - CHẾ ĐỘ ĐĂNG KÝ (REGISTRATION_MODE bên dưới) quyết định ai tự đăng ký được:
  *    "open" (mặc định, ai cũng đăng ký được), "domain" (chỉ email đúng
  *    ALLOWED_EMAIL_DOMAIN), hoặc "closed" (không ai tự đăng ký được nữa — Admin
@@ -300,8 +301,8 @@ const FEEDBACK_HEADERS = [
 ];
 
 // Email này TỰ ĐỘNG được cấp quyền "admin" ngay khi đăng ký (dù đăng ký bằng mật khẩu
-// hay bằng Google) — đổi thành email Admin thật của bạn nếu khác. Mọi email khác mặc
-// định là "user" (tự nhập/sửa được bản ghi của chính mình — xem prepareOwnedRecord()).
+// hay bằng Google) — đổi thành email Admin thật của bạn nếu khác. Mọi email khác phải chờ
+// Admin duyệt (xem NEW_ACCOUNT_APPROVAL), hoặc là "user" ngay nếu tắt bước duyệt.
 const ADMIN_EMAIL = "quantrong77@gmail.com";
 
 // 3 vai trò hợp lệ — "viewer" chỉ đọc được dữ liệu (xem requireWriter()), không nhập/sửa
@@ -309,8 +310,14 @@ const ADMIN_EMAIL = "quantrong77@gmail.com";
 // không lỡ lưu 1 giá trị role rác nào đó gửi lên từ client.
 const VALID_ROLES = ["admin", "user", "viewer"];
 
+// Duyệt tài khoản mới: true = người tự đăng ký nhận role "pending", requireSession() chặn MỌI
+// thao tác đọc/ghi (trừ me/changePassword/logout) cho tới khi Admin đổi sang 1 trong VALID_ROLES.
+// false = vào thẳng với role "user" (hành vi trước đây).
+const NEW_ACCOUNT_APPROVAL = true;
+const PENDING_ROLE = "pending";
+
 // Chế độ đăng ký tài khoản mới — đổi giá trị này rồi Deploy lại (không cần sửa gì khác):
-//  - "open"   : ai cũng tự đăng ký được (mặc định, hành vi trước đây).
+//  - "open"   : ai cũng tự đăng ký được (mặc định) — vẫn phải chờ duyệt, xem NEW_ACCOUNT_APPROVAL.
 //  - "domain" : chỉ email đúng ALLOWED_EMAIL_DOMAIN bên dưới mới tự đăng ký được
 //               (vd "evn.com.vn" — không gõ dấu "@").
 //  - "closed" : không ai tự đăng ký được nữa (kể cả đăng nhập Google lần đầu) — Admin
@@ -620,6 +627,12 @@ function checkRegistrationAllowed(email) {
   return null;
 }
 
+/** Role của tài khoản TỰ đăng ký (mật khẩu hoặc Google lần đầu). */
+function roleForNewAccount(email) {
+  if (normalizeEmail(email) === normalizeEmail(ADMIN_EMAIL)) return "admin";
+  return NEW_ACCOUNT_APPROVAL ? PENDING_ROLE : "user";
+}
+
 function actionRegister(body) {
   const email = normalizeEmail(body.email);
   const password = String(body.password || "");
@@ -630,7 +643,7 @@ function actionRegister(body) {
   if (gate) return { error: gate };
 
   const salt = randomHex(16);
-  const role = email === normalizeEmail(ADMIN_EMAIL) ? "admin" : "user";
+  const role = roleForNewAccount(email);
   const record = {
     id: "u_" + Utilities.getUuid(),
     email: email,
@@ -711,7 +724,7 @@ function actionGoogleLogin(body) {
     // khoản từ trước vẫn đăng nhập lại bình thường dù sau này đổi REGISTRATION_MODE.
     const gate = checkRegistrationAllowed(email);
     if (gate) return { error: gate };
-    const role = email === normalizeEmail(ADMIN_EMAIL) ? "admin" : "user";
+    const role = roleForNewAccount(email);
     user = {
       id: "u_" + Utilities.getUuid(),
       email: email,
@@ -750,17 +763,20 @@ function createSession(email, role) {
   return { token: token, email: email, role: role };
 }
 
-/** Ném lỗi nếu token thiếu/không hợp lệ/hết hạn, hoặc tài khoản còn phải đổi mật khẩu tạm
- *  (trừ khi allowPendingPasswordChange — chỉ actionMe()/actionChangePassword() dùng); trả về
+/** Ném lỗi nếu token thiếu/không hợp lệ/hết hạn, tài khoản đang chờ duyệt, hoặc còn phải đổi
+ *  mật khẩu tạm (trừ khi allowRestricted — chỉ actionMe()/actionChangePassword() dùng); trả về
  *  bản ghi user nếu hợp lệ. */
-function requireSession(token, allowPendingPasswordChange) {
+function requireSession(token, allowRestricted) {
   if (!token) throw new Error("Chưa đăng nhập.");
   const session = listRows(SHEET_SESSIONS, SESSION_HEADERS).find((s) => String(s.token) === String(token));
   if (!session) throw new Error("Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại.");
   if (new Date(session.expires_at) < new Date()) throw new Error("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
   const user = findUserByEmail(session.email);
   if (!user) throw new Error("Tài khoản không tồn tại.");
-  if (!allowPendingPasswordChange && mustChangePassword(user)) {
+  if (!allowRestricted && user.role === PENDING_ROLE) {
+    throw new Error("Tài khoản của bạn đang chờ Admin duyệt — chưa xem/nhập được dữ liệu.");
+  }
+  if (!allowRestricted && mustChangePassword(user)) {
     throw new Error("Bạn đang dùng mật khẩu tạm do Admin cấp — vui lòng đổi mật khẩu trước khi tiếp tục.");
   }
   return user;
@@ -835,7 +851,8 @@ function actionMe(token) {
 
 function actionSetUserRole(body) {
   const email = normalizeEmail(body.email);
-  const role = VALID_ROLES.indexOf(body.role) >= 0 ? body.role : "user";
+  // "pending" = đưa về chờ duyệt (khóa tài khoản), phải nhận đúng — không để rơi về "user".
+  const role = body.role === PENDING_ROLE || VALID_ROLES.indexOf(body.role) >= 0 ? body.role : "user";
   const user = findUserByEmail(email);
   if (!user) return { error: "Không tìm thấy user." };
   upsertRow(SHEET_USERS, USER_HEADERS, Object.assign({}, user, { role: role }));
