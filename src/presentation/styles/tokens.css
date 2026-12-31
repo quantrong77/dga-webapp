@@ -1,7 +1,7 @@
 /* tokens.css — DESIGN TOKENS dùng chung cho toàn app (nạp ĐẦU TIÊN, trước mọi file css khác).
    Chỉ chứa biến CSS: thang khoảng cách / cỡ chữ / độ đậm / chiều cao dòng / bo góc / đổ bóng, bề mặt & đường viền
-   ngữ nghĩa, màu thương hiệu EVNNPT, màu trạng thái, màu 3 pha. Giao diện tối = khối :root[data-theme="dark"]
-   (ui-theme.js / early-layout.js đặt data-theme trên <html>) — chỉ ghi đè vai trò ngữ nghĩa, không đổi tên biến.
+   ngữ nghĩa, màu thương hiệu EVNNPT, màu trạng thái, màu 3 pha. Giao diện tối = khối :root[data-theme="dark"], Nổi mềm =
+   :root[data-theme="soft"] (ui-theme.js / early-layout.js đặt data-theme trên <html>) — chỉ ghi đè vai trò ngữ nghĩa, không đổi tên biến.
    Component tham chiếu VAI TRÒ (--surface, --text-secondary, --bad…) thay vì mã màu cứng.
    Một số biến được JS đọc lại (getPropertyValue): --text-tertiary, --warn, --bad, --gray-50, --gray-600 — không đổi tên. */
 
@@ -243,4 +243,30 @@
   --shadow-sm: var(--shadow-1);
   --shadow-md: var(--shadow-3);
   --shadow-lg: var(--shadow-5);
+}
+
+/* Giao diện "Nổi mềm" (cùng phong cách bảng màu Nổi mềm của SiteTest): nền xám dịu, thẻ nổi nhẹ, ô nhập và mục
+   đang chọn lõm. Dựa trên giao diện sáng — chỉ ghi đè bề mặt, đường viền, chữ phụ; màu thương hiệu, màu trạng thái,
+   màu pha và header navy giữ nguyên. Bóng nổi/lõm và quy tắc cho từng thành phần ở style-theme-soft.css. */
+:root[data-theme="soft"] {
+  --surface-page: #e7ebef;
+  --surface: #f3f6f8;
+  --surface-raised: #f3f6f8;
+  --surface-sunken: #e7ebef;
+  --border: #d0d8e0;
+  --border-strong: #74828f; /* viền nút, ô nhập: ≥ 3:1 trên nền thẻ, không chỉ dựa vào bóng */
+  --text-secondary: #4a5a6b;
+  --text-tertiary: #4f6072;
+  /* Đậm hơn bản sáng: chữ Bình thường / Cảnh báo phải ≥ 4,5:1 cả trên nền trang và nền lõm #e7ebef (bản sáng chỉ 4,19:1) */
+  --ok: #13733a;
+  --warn: #a34b08;
+  --table-stripe: rgba(231, 235, 239, 0.55);
+  --radius-lg: 12px;
+  --radius-md: 8px;
+  /* chỉ dùng ở style-theme-soft.css */
+  --soft-inset: #fbfcfd; /* nền ô nhập */
+  --soft-hi: rgba(255, 255, 255, 0.8);
+  --soft-raise: -2px -2px 6px var(--soft-hi), 3px 4px 10px rgba(16, 36, 61, 0.13);
+  --soft-raise-sm: -1px -1px 3px var(--soft-hi), 1px 2px 5px rgba(16, 36, 61, 0.16);
+  --soft-press: inset 1px 2px 4px rgba(16, 36, 61, 0.16), inset -1px -1px 2px var(--soft-hi);
 }

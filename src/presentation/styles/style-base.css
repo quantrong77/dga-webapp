@@ -651,6 +651,12 @@ header.app-header .header-search-btn { display: none; }
 }
 .user-menu-item:hover { background: var(--surface-sunken); }
 .user-menu-item.hidden { display: none; }
+/* Menu chọn giao diện (ui-theme.js): dùng chung khung .user-menu, mục đang chọn có dấu ✓ */
+.theme-menu-wrap { position: relative; display: flex; }
+.theme-menu { min-width: 190px; }
+.theme-menu-item .theme-check { margin-left: auto; visibility: hidden; color: var(--blue-700); }
+.theme-menu-item[aria-pressed="true"] { font-weight: var(--font-bold); color: var(--blue-900); }
+.theme-menu-item[aria-pressed="true"] .theme-check { visibility: visible; }
 
 
 @media (min-width: 801px) {
@@ -746,6 +752,14 @@ header.app-header .header-search-btn { display: none; }
   .header-tools .user-menu-item { height: 44px; padding: 0 var(--space-3); border: 1px solid var(--header-ctl-border); background: var(--header-ctl-bg); margin-top: 6px; }
   .header-tools .user-menu-item > svg,
   .header-tools #btnLogout > svg { color: var(--on-dark); }
+  /* Chọn giao diện: 3 nút trên 1 hàng, không cần nút mở menu */
+  .header-tools .theme-menu-wrap { width: 100%; }
+  .header-tools #btnToggleTheme { display: none; }
+  .header-tools .theme-menu, .header-tools .theme-menu:not(.is-open) { flex-direction: row; gap: 6px; width: 100%; margin-top: 0; }
+  .header-tools .theme-menu-item { flex: 1 1 0; justify-content: center; gap: 6px; margin-top: 0; padding: 0 var(--space-2); }
+  .header-tools .theme-menu-item .theme-check { display: none; }
+  .header-tools .theme-menu-item[aria-pressed="true"] { background: var(--on-dark); border-color: var(--on-dark); color: var(--header-bg); }
+  .header-tools .theme-menu-item[aria-pressed="true"] > .icon-svg { color: var(--header-bg); }
   .header-alert-btn .hdr-count,
   .db-status-btn .hdr-count { position: static; order: 2; margin-left: auto; border: 0; }
   /* Trong menu "⋯": chấm trạng thái nằm cạnh icon thay vì đè góc. */

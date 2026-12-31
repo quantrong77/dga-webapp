@@ -1024,7 +1024,7 @@ function bang66RatiosOk(ratios) {
 /**
  * Tra phần 9 dòng của Bảng 66. Trả về từng dòng kèm kết quả từng ô (để hiển thị đối chiếu) và dòng khớp.
  * @param {{c2h2_c2h4:number, ch4_h2:number, c2h4_c2h6:number}} ratios giá trị THỰC (không dùng quy ước 999)
- * @returns {{rows:Array, match:object|null}|null} null nếu thiếu tỷ số
+ * @returns {{rows:Array, match:{id:number, short:string, family:string, label:string}|null}|null} null nếu thiếu tỷ số
  */
 function diagnoseBang66Code9(ratios) {
   if (!bang66RatiosOk(ratios)) return null;
@@ -1079,7 +1079,8 @@ function bang66IecCells(ratios, pdThreshold) {
   ];
   const v = { g: ratios.c2h2_c2h4, h: ratios.ch4_h2, i: ratios.c2h4_c2h6 };
   return defs.map((d) => {
-    const cells = {};
+    /** @type {{g:{text:string, ok:boolean, ns:boolean}, h:{text:string, ok:boolean, ns:boolean}, i:{text:string, ok:boolean, ns:boolean}}} */
+    const cells = /** @type {any} */ ({});
     ["g", "h", "i"].forEach((k) => { cells[k] = { text: d[k].text, ok: d[k].test(v[k]), ns: Boolean(d[k].ns) }; });
     return { code: d.code, label: d.label, cells, match: cells.g.ok && cells.h.ok && cells.i.ok };
   });

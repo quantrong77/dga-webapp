@@ -18,7 +18,7 @@ const PASSWORD = process.env.UI_SNAP_PASSWORD;
 const OUT = path.resolve(process.argv[2] || "ui-snapshots");
 const TABS = (process.env.UI_SNAP_TABS || "huongdan,nhap,dau,canhbao,lichsu,xuhuong,quytrinh").split(",");
 const WIDTHS = (process.env.UI_SNAP_WIDTHS || "375,768,1440").split(",").map(Number);
-const THEMES = (process.env.UI_SNAP_THEMES || "light,dark").split(",");
+const THEMES = (process.env.UI_SNAP_THEMES || "light,soft,dark").split(",");
 const SESSION = "-s=ui-snapshots";
 
 if (!EMAIL || !PASSWORD) {
