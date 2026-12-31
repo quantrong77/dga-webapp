@@ -511,6 +511,91 @@ function duvalPlotXY(pct) {
 }
 
 /**
+ * Đa giác 7 vùng Tam giác Duval 1 dựng từ Bảng 67 HIỆN HÀNH (QD1901_BANG67_DUVAL — Admin cấu hình được), cùng
+ * ranh giới với classifyDuval1(). Mỗi đỉnh là [a, e] = [%C2H2, %C2H4] (%CH4 = 100 − a − e).
+ * label: [a, e] chỗ ghi mã vùng — TÍNH từ đa giác (duvalZoneLabelPoint()), không ghi cứng, nên đổi Bảng 67 thì
+ * nhãn dời theo. PD (dải rất hẹp sát đỉnh CH4) có small: true — nơi vẽ ghi nhãn cạnh đỉnh, ngoài vùng.
+ * Dùng chung cho tab Khí hòa tan, Xu hướng, Điều 54 (ui-dieu54-charts.js) và bản di động.
+ * @returns {Array<{code:string, key:string, poly:number[][], label:number[], small?:boolean}>}
+ */
+let _duvalZonesCache = { key: "", zones: /** @type {any[]} */ ([]) };
+function duvalZones() {
+  const L = QD1901_BANG67_DUVAL;
+  const cacheKey = JSON.stringify(L);
+  if (_duvalZonesCache.key === cacheKey) return _duvalZonesCache.zones.map((z) => ({ ...z, poly: z.poly.map((p) => p.slice()), label: z.label.slice() }));
+  const pdA = 100 - L.pd_ch4, t = L.t_c2h2, t1 = L.t1_c2h4, t2 = L.t2_c2h4, t3 = L.t3_c2h2;
+  const d = L.d_c2h2, d1 = L.d1_c2h4, d2e = L.d2_c2h4, d2a = L.d2_c2h2;
+  const zones = [
+    { code: "PD", key: "PD", poly: [[0, 0], [0, pdA], [pdA, 0]], small: true },
+    { code: "T1", key: "T1", poly: [[0, pdA], [0, t1], [t, t1], [t, 0], [pdA, 0]] },
+    { code: "T2", key: "T2", poly: [[0, t1], [0, t2], [t, t2], [t, t1]] },
+    { code: "T3", key: "T3", poly: [[0, t2], [0, 100], [t3, 100 - t3], [t3, t2]] },
+    { code: "D1", key: "D1", poly: [[d, 0], [100, 0], [100 - d1, d1], [d, d1]] },
+    { code: "D2", key: "D2", poly: [[d, d1], [100 - d1, d1], [d2a, 100 - d2a], [d2a, d2e], [d, d2e]] },
+    { code: "D+T", key: "DT", poly: [[t, 0], [d, 0], [d, d2e], [d2a, d2e], [d2a, 100 - d2a], [t3, 100 - t3], [t3, t2], [t, t2]] },
+  ];
+  _duvalZonesCache = { key: cacheKey, zones: zones.map((z) => ({ ...z, label: duvalZoneLabelPoint(z.poly) })) };
+  return duvalZones();
+}
+
+/**
+ * Điểm ghi nhãn của 1 vùng = điểm nằm SÂU NHẤT trong đa giác (xa các cạnh nhất, đo trên tam giác đều thật), nên
+ * luôn nằm trong vùng kể cả vùng lõm (D+T). Đa giác cho theo [a, e]; trả về [a, e].
+ * @param {number[][]} poly
+ * @returns {number[]}
+ */
+function duvalZoneLabelPoint(poly) {
+  const xy = poly.map(([a, e]) => {
+    const p = duvalPlotXY({ pctCH4: 100 - a - e, pctC2H4: e, pctC2H2: a });
+    return [p.x, p.y];
+  });
+  const inside = (x, y) => {
+    let r = false;
+    for (let i = 0, j = xy.length - 1; i < xy.length; j = i++) {
+      const [xi, yi] = xy[i], [xj, yj] = xy[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) r = !r;
+    }
+    return r;
+  };
+  const edgeDist = (x, y) => {
+    let best = Infinity;
+    for (let i = 0, j = xy.length - 1; i < xy.length; j = i++) {
+      const [x1, y1] = xy[j], [x2, y2] = xy[i];
+      const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
+      const k = len2 ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / len2)) : 0;
+      best = Math.min(best, Math.hypot(x - (x1 + k * dx), y - (y1 + k * dy)));
+    }
+    return best;
+  };
+  // Trọng tâm diện tích — dùng để chọn giữa các điểm sâu gần bằng nhau (dải đều như T2 -> nhãn ở giữa dải).
+  let A2 = 0, cx = 0, cy = 0;
+  for (let i = 0, j = xy.length - 1; i < xy.length; j = i++) {
+    const c = xy[j][0] * xy[i][1] - xy[i][0] * xy[j][1];
+    A2 += c; cx += (xy[j][0] + xy[i][0]) * c; cy += (xy[j][1] + xy[i][1]) * c;
+  }
+  cx /= 3 * A2; cy /= 3 * A2;
+  const xs = xy.map((p) => p[0]), ys = xy.map((p) => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const step = Math.max(0.05, Math.min(maxX - minX, maxY - minY) / 40);
+  const cand = [];
+  for (let x = minX; x <= maxX; x += step) {
+    for (let y = minY; y <= maxY; y += step) if (inside(x, y)) cand.push([x, y, edgeDist(x, y)]);
+  }
+  if (!cand.length) return [poly[0][0], poly[0][1]];
+  const bd = Math.max(...cand.map((c) => c[2]));
+  let best = cand[0], bestC = Infinity;
+  cand.forEach((c) => {
+    if (c[2] < bd * 0.97) return;
+    const dc = Math.hypot(c[0] - cx, c[1] - cy);
+    if (dc < bestC) { bestC = dc; best = c; }
+  });
+  const [bx, by] = best;
+  const m = (by / (50 * Math.sqrt(3))) * 100;
+  const e = bx - m / 2;
+  return [100 - m - e, e];
+}
+
+/**
  * Hàm tiện ích tổng hợp: từ 1 bộ khí -> % chuẩn hóa + phân vùng (hoặc null nếu không đủ dữ liệu).
  */
 function diagnoseDuval1(gases, kphGases) {

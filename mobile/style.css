@@ -236,6 +236,7 @@ select.select { appearance: none; background-image: url("data:image/svg+xml,%3Cs
 .duval-grid-line { stroke: var(--gray-100); stroke-width: 0.25; fill: none; }
 .duval-zone-line { stroke: var(--blue-700); stroke-width: 0.5; fill: none; stroke-dasharray: 1.5,1; }
 .duval-label { font-size: 4px; fill: var(--gray-600); }
+.duval-zone-label { font-weight: 700; }
 .duval-point { fill: var(--bad); stroke: #fff; stroke-width: 0.6; }
 .duval-pct-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-soft); margin-top: 10px; }
 .duval-pct-row strong { font-family: "Roboto Mono", monospace; color: var(--text); }

@@ -601,24 +601,40 @@ function drawDuvalTriangleBase() {
     s += `<line class="duval-grid-line" x1="${xL}" y1="${y}" x2="${xR}" y2="${y}" />`;
   }
   const P = (m, e, a) => duvalEdgePoint({ pctCH4: m, pctC2H4: e, pctC2H2: a });
+  // Ranh giới lấy từ Bảng 67 HIỆN HÀNH (DGA.QD1901_BANG67_DUVAL — Admin cấu hình được ở "Cấu hình" >
+  // "Quy định"), cùng nguồn với classifyDuval1() nên hình luôn khớp kết quả chẩn đoán.
+  const L = DGA.QD1901_BANG67_DUVAL;
+  const t = L.t_c2h2, t1 = L.t1_c2h4, t2 = L.t2_c2h4, t3 = L.t3_c2h2;
+  const d = L.d_c2h2, d1 = L.d1_c2h4, d2e = L.d2_c2h4, d2a = L.d2_c2h2, pd = L.pd_ch4;
   const zoneLines = [
-    [P(98, 2, 0), P(98, 0, 2)],
-    [P(96, 0, 4), P(46, 50, 4)],
-    [P(90, 10, 0), P(86, 10, 4)],
-    [P(50, 50, 0), P(46, 50, 4)],
-    [P(64, 23, 13), P(0, 23, 77)],
-    [P(64, 23, 13), P(87, 0, 13)],
-    [P(49, 38, 13), P(0, 38, 62)],
+    [P(pd, 100 - pd, 0), P(pd, 0, 100 - pd)], // PD: %CH4 = pd
+    [P(100 - t, 0, t), P(100 - t - t2, t2, t)], // T1, T2: %C2H2 = t (từ %C2H4 = 0 tới t2)
+    [P(100 - t1, t1, 0), P(100 - t1 - t, t1, t)], // T1/T2: %C2H4 = t1
+    [P(100 - t2, t2, 0), P(100 - t2 - t3, t2, t3)], // T2/T3 và T3/D+T: %C2H4 = t2 (từ %C2H2 = 0 tới t3)
+    [P(100 - t3 - t2, t2, t3), P(0, 100 - t3, t3)], // T3/D+T: %C2H2 = t3 (từ %C2H4 = t2 tới cạnh đáy)
+    [P(100 - d, 0, d), P(100 - d - d1, d1, d)], // D1/D+T: %C2H2 = d (phần %C2H4 ≤ d1)
+    [P(100 - d - d1, d1, d), P(0, d1, 100 - d1)], // D1/D2: %C2H4 = d1 (tới cạnh đáy)
+    [P(100 - d - d1, d1, d), P(100 - d - d2e, d2e, d)], // D2/D+T: %C2H2 = d (phần d1..d2e)
+    [P(100 - d - d2e, d2e, d), P(100 - d2a - d2e, d2e, d2a)], // D2/D+T: %C2H4 = d2e
+    [P(100 - d2a - d2e, d2e, d2a), P(0, 100 - d2a, d2a)], // D2/D+T: %C2H2 = d2a (tới cạnh đáy)
   ];
-  zoneLines.forEach(([a, b]) => { s += `<line class="duval-zone-line" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`; });
+  zoneLines.forEach(([a, b]) => {
+    s += `<line class="duval-zone-line" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`;
+  });
+
+  // Nhãn đỉnh
   s += `<text class="duval-label" x="50" y="-2" text-anchor="middle">CH4</text>`;
   s += `<text class="duval-label" x="-2" y="${h + 4}" text-anchor="start">C2H2</text>`;
   s += `<text class="duval-label" x="102" y="${h + 4}" text-anchor="end">C2H4</text>`;
-  s += `<text class="duval-label" x="50" y="${h * 0.35}" text-anchor="middle">D1</text>`;
-  s += `<text class="duval-label" x="30" y="${h * 0.6}" text-anchor="middle">D2</text>`;
-  s += `<text class="duval-label" x="70" y="${h * 0.85}" text-anchor="middle">T3</text>`;
-  s += `<text class="duval-label" x="35" y="${h * 0.92}" text-anchor="middle">T2</text>`;
-  s += `<text class="duval-label" x="15" y="${h * 0.97}" text-anchor="middle">T1</text>`;
+  // Nhãn vùng: điểm ghi nhãn TÍNH từ đa giác từng vùng theo Bảng 67 hiện hành (DGA.duvalZones(), dùng chung với
+  // tab Xu hướng / Điều 54 / bản di động) — không ghi cứng tọa độ. PD (dải rất hẹp sát đỉnh CH4) ghi cạnh đỉnh.
+  DGA.duvalZones().forEach((z) => {
+    const [la, le] = z.label;
+    const p = z.small ? { x: 53, y: 3 } : P(100 - la - le, le, la);
+    s += `<text class="duval-label duval-zone-label" data-zone="${z.key}" x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" ` +
+      `text-anchor="${z.small ? "start" : "middle"}" dominant-baseline="middle">${z.code}</text>`;
+  });
+
   svg.innerHTML = s;
 }
 function drawDuvalPoint(xyMath) {

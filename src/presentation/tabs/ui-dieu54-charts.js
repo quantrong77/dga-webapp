@@ -334,18 +334,9 @@ function d54BuildChart2(th, current) {
 // Biểu đồ 3 — Tam giác Duval 1. Vùng dựng từ Bảng 67 hiện hành (a = %C2H2, e = %C2H4, %CH4 = 100 − a − e)
 // ---------------------------------------------------------------------------
 function d54DuvalZones() {
-  const L = d54Logic().QD1901_BANG67_DUVAL;
-  const pdA = 100 - L.pd_ch4, t = L.t_c2h2, t1 = L.t1_c2h4, t2 = L.t2_c2h4, t3 = L.t3_c2h2;
-  const d = L.d_c2h2, d1 = L.d1_c2h4, d2e = L.d2_c2h4, d2a = L.d2_c2h2;
-  return [
-    { code: "PD", key: "PD", poly: [[0, 0], [0, pdA], [pdA, 0]] },
-    { code: "T1", key: "T1", poly: [[0, pdA], [0, t1], [t, t1], [t, 0], [pdA, 0]], label: [t * 0.35, (pdA + t1) / 2] },
-    { code: "T2", key: "T2", poly: [[0, t1], [0, t2], [t, t2], [t, t1]], label: [t * 0.4, (t1 + t2) / 2] },
-    { code: "T3", key: "T3", poly: [[0, t2], [0, 100], [t3, 100 - t3], [t3, t2]], label: [t3 * 0.4, (t2 + 100 - t3 * 0.4) / 2] },
-    { code: "D1", key: "D1", poly: [[d, 0], [100, 0], [100 - d1, d1], [d, d1]], label: [(d + 100 - d1) / 2, d1 / 3] },
-    { code: "D2", key: "D2", poly: [[d, d1], [100 - d1, d1], [d2a, 100 - d2a], [d2a, d2e], [d, d2e]], label: [(d + 100 - d1) / 2 - 3, (d1 + d2e) / 2 + 4.5] },
-    { code: "D+T", key: "DT", poly: [[t, 0], [d, 0], [d, d2e], [d2a, d2e], [d2a, 100 - d2a], [t3, 100 - t3], [t3, t2], [t, t2]], label: [(t + d) / 2, (d1 + d2e) / 2] },
-  ];
+  // Đa giác + điểm ghi nhãn dùng chung với tab Khí hòa tan / Xu hướng / di động: DGA.duvalZones() (dga-logic-gas.js),
+  // nhãn tính từ đa giác theo Bảng 67 hiện hành. PD (small) không có label: nơi vẽ tự ghi nhãn ở đỉnh CH4.
+  return d54Logic().duvalZones().map((z) => (z.small ? { code: z.code, key: z.key, poly: z.poly } : { code: z.code, key: z.key, poly: z.poly, label: z.label }));
 }
 
 const D54_TRI_H = 50 * Math.sqrt(3);
