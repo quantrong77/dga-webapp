@@ -114,3 +114,33 @@ describe("Dựng hình không lỗi", () => {
     expect(allFinite(C.d54BuildDuval(th, { example: true, current: { pctC2H2: 20, pctC2H4: 30, pctCH4: 50 } }))).toBe(true);
   });
 });
+
+describe("Nhãn vùng Tam giác Duval tính từ đa giác (DGA.duvalZones())", () => {
+  const labelsOk = () => DGA.duvalZones().forEach((z) => {
+    const [a, e] = z.label;
+    expect([z.code, pointInPoly([a, e], z.poly)]).toEqual([z.code, true]);
+    expect([z.code, DGA.classifyDuval1({ pctCH4: 100 - a - e, pctC2H4: e, pctC2H2: a }).zone]).toEqual([z.code, z.code]);
+  });
+  test("đủ 7 vùng, mỗi nhãn nằm trong đúng vùng của nó (Bảng 67 mặc định)", () => {
+    expect(DGA.duvalZones().map((z) => z.code)).toEqual(["PD", "T1", "T2", "T3", "D1", "D2", "D+T"]);
+    labelsOk();
+  });
+  test("đổi Bảng 67: nhãn dời theo và vẫn nằm trong đúng vùng", () => {
+    const before = DGA.duvalZones().find((z) => z.code === "D1").label;
+    DGA.applyRegulationConfigOverride("BANG67_DUVAL", { values: { d1_c2h4: 30, d2_c2h4: 45, t1_c2h4: 25, t3_c2h2: 18, d_c2h2: 15 } });
+    expect(DGA.duvalZones().find((z) => z.code === "D1").label).not.toEqual(before);
+    labelsOk();
+  });
+  test("vị trí nhãn đúng phía tam giác: T ở cạnh %C2H2 thấp, D1 ở phía %C2H2 cao", () => {
+    const lab = Object.fromEntries(DGA.duvalZones().map((z) => [z.code, z.label]));
+    ["T1", "T2"].forEach((c) => expect(lab[c][0]).toBeLessThan(DGA.QD1901_BANG67_DUVAL.t_c2h2));
+    expect(lab.D1[0]).toBeGreaterThan(DGA.QD1901_BANG67_DUVAL.d_c2h2);
+    expect(lab.D1[1]).toBeLessThan(DGA.QD1901_BANG67_DUVAL.d1_c2h4);
+  });
+  test("d54DuvalZones() (tab Xu hướng / Điều 54) dùng cùng đa giác và nhãn; PD không có nhãn trong vùng", () => {
+    const a = C.d54DuvalZones(), b = DGA.duvalZones();
+    expect(a.map((z) => z.poly)).toEqual(b.map((z) => z.poly));
+    expect(a.find((z) => z.code === "PD").label).toBeUndefined();
+    expect(a.find((z) => z.code === "D2").label).toEqual(b.find((z) => z.code === "D2").label);
+  });
+});

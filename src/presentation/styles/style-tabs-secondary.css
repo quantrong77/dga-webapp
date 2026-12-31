@@ -110,6 +110,7 @@
 .duval-grid-line { stroke: var(--gray-100); stroke-width: 0.25; fill: none; }
 .duval-zone-line { stroke: var(--blue-700); stroke-width: 0.5; fill: none; stroke-dasharray: 1.5,1; }
 .duval-label { font-size: 4px; fill: var(--gray-600); }
+.duval-zone-label { font-weight: 700; }
 .duval-point {
   fill: var(--bad);
   stroke: var(--surface);

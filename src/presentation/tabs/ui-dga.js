@@ -898,12 +898,14 @@ function drawDuvalTriangleBase() {
   s += `<text class="duval-label" x="50" y="-2" text-anchor="middle">CH4</text>`;
   s += `<text class="duval-label" x="-2" y="${h + 4}" text-anchor="start">C2H2</text>`;
   s += `<text class="duval-label" x="102" y="${h + 4}" text-anchor="end">C2H4</text>`;
-  s += `<text class="duval-label" x="50" y="${h * 0.35}" text-anchor="middle">D1</text>`;
-  s += `<text class="duval-label" x="30" y="${h * 0.6}" text-anchor="middle">D2</text>`;
-  s += `<text class="duval-label" x="55" y="${duvalToSvgY(34)}" text-anchor="middle">D+T</text>`;
-  s += `<text class="duval-label" x="70" y="${h * 0.85}" text-anchor="middle">T3</text>`;
-  s += `<text class="duval-label" x="35" y="${h * 0.92}" text-anchor="middle">T2</text>`;
-  s += `<text class="duval-label" x="15" y="${h * 0.97}" text-anchor="middle">T1</text>`;
+  // Nhãn vùng: điểm ghi nhãn TÍNH từ đa giác từng vùng theo Bảng 67 hiện hành (DGA.duvalZones(), dùng chung với
+  // tab Xu hướng / Điều 54 / bản di động) — không ghi cứng tọa độ. PD (dải rất hẹp sát đỉnh CH4) ghi cạnh đỉnh.
+  DGA.duvalZones().forEach((z) => {
+    const [la, le] = z.label;
+    const p = z.small ? { x: 53, y: 3 } : P(100 - la - le, le, la);
+    s += `<text class="duval-label duval-zone-label" data-zone="${z.key}" x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" ` +
+      `text-anchor="${z.small ? "start" : "middle"}" dominant-baseline="middle">${z.code}</text>`;
+  });
 
   svg.innerHTML = s;
 }
