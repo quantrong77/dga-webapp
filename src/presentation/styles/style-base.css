@@ -749,6 +749,9 @@ header.app-header .header-search-btn { display: none; }
     color: var(--on-dark);
   }
   .header-tools .user-menu-head { display: none; }
+  .header-tools .user-menu-item { height: 44px; padding: 0 var(--space-3); border: 1px solid var(--header-ctl-border); background: var(--header-ctl-bg); margin-top: 6px; }
+  .header-tools .user-menu-item > svg,
+  .header-tools #btnLogout > svg { color: var(--on-dark); }
   /* Chọn giao diện: 3 nút trên 1 hàng, không cần nút mở menu */
   .header-tools .theme-menu-wrap { width: 100%; }
   .header-tools #btnToggleTheme { display: none; }
@@ -756,10 +759,7 @@ header.app-header .header-search-btn { display: none; }
   .header-tools .theme-menu-item { flex: 1 1 0; justify-content: center; gap: 6px; margin-top: 0; padding: 0 var(--space-2); }
   .header-tools .theme-menu-item .theme-check { display: none; }
   .header-tools .theme-menu-item[aria-pressed="true"] { background: var(--on-dark); border-color: var(--on-dark); color: var(--header-bg); }
-  .header-tools .theme-menu-item[aria-pressed="true"] > svg { color: var(--header-bg); }
-  .header-tools .user-menu-item { height: 44px; padding: 0 var(--space-3); border: 1px solid var(--header-ctl-border); background: var(--header-ctl-bg); margin-top: 6px; }
-  .header-tools .user-menu-item > svg,
-  .header-tools #btnLogout > svg { color: var(--on-dark); }
+  .header-tools .theme-menu-item[aria-pressed="true"] > .icon-svg { color: var(--header-bg); }
   .header-alert-btn .hdr-count,
   .db-status-btn .hdr-count { position: static; order: 2; margin-left: auto; border: 0; }
   /* Trong menu "⋯": chấm trạng thái nằm cạnh icon thay vì đè góc. */
