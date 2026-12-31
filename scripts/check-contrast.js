@@ -20,6 +20,8 @@ const PAIRS = [
   ["--btn-primary-text", "--btn-primary"], ["--btn-primary-text", "--btn-primary-hover"], ["--on-dark", "--header-bg"],
   ["--ok", "--ok-bg"], ["--bad", "--bad-bg"], ["--warn", "--warn-bg"], ["--accent", "--accent-bg"],
   ["--ok", "--surface"], ["--bad", "--surface"], ["--warn", "--surface"],
+  ["--ok", "--surface-page"], ["--bad", "--surface-page"], ["--warn", "--surface-page"],
+  ["--ok", "--surface-sunken"], ["--bad", "--surface-sunken"], ["--warn", "--surface-sunken"],
   ["--status-online-text", "--status-online-bg"], ["--status-offline-text", "--status-offline-bg"],
   ["--status-syncing-text", "--status-syncing-bg"], ["--status-local-text", "--status-local-bg"],
   ["--status-error", "--status-error-bg"], ["--tooltip-text", "--tooltip-bg"],

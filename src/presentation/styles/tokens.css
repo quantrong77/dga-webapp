@@ -257,6 +257,9 @@
   --border-strong: #74828f; /* viền nút, ô nhập: ≥ 3:1 trên nền thẻ, không chỉ dựa vào bóng */
   --text-secondary: #4a5a6b;
   --text-tertiary: #4f6072;
+  /* Đậm hơn bản sáng: chữ Bình thường / Cảnh báo phải ≥ 4,5:1 cả trên nền trang và nền lõm #e7ebef (bản sáng chỉ 4,19:1) */
+  --ok: #13733a;
+  --warn: #a34b08;
   --table-stripe: rgba(231, 235, 239, 0.55);
   --radius-lg: 12px;
   --radius-md: 8px;

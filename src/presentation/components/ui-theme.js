@@ -59,10 +59,13 @@ function setupTheme() {
     const open = !menu.classList.contains("is-open");
     setOpen(open);
     if (open) {
+      // Nút mở menu chặn lan sự kiện click nên menu tài khoản không tự đóng — báo để nó đóng (ui-header.js).
+      document.dispatchEvent(new CustomEvent("dga:headermenuopen", { detail: "themeMenu" }));
       const pick = menu.querySelector('[aria-pressed="true"]') || menu.querySelector("[data-theme-choice]");
       if (pick) pick.focus();
     }
   });
+  document.addEventListener("dga:headermenuopen", (e) => { if (e.detail !== "themeMenu") setOpen(false); });
   menu.addEventListener("click", (e) => {
     const item = e.target.closest("[data-theme-choice]");
     if (!item) return;

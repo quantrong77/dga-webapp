@@ -265,8 +265,13 @@ function setupUserMenu() {
     e.stopPropagation();
     const open = !menu.classList.contains("is-open");
     setOpen(open);
-    if (open) { const first = menu.querySelector("button:not(.hidden)"); if (first) first.focus(); }
+    if (open) {
+      // Nút mở menu chặn lan sự kiện click nên các menu header khác không tự đóng — báo để chúng đóng (ui-theme.js).
+      document.dispatchEvent(new CustomEvent("dga:headermenuopen", { detail: "userMenu" }));
+      const first = menu.querySelector("button:not(.hidden)"); if (first) first.focus();
+    }
   });
+  document.addEventListener("dga:headermenuopen", (e) => { if (e.detail !== "userMenu") setOpen(false); });
   document.addEventListener("click", (e) => { if (!menu.contains(e.target) && e.target !== btn) setOpen(false); });
   menu.addEventListener("click", (e) => { if (e.target.closest("button")) setOpen(false); });
   document.addEventListener("keydown", (e) => {
