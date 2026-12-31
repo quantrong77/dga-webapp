@@ -4,7 +4,7 @@
  * hàng đợi và tự động đồng bộ (Outbox Sync Pattern).
  */
 
-const CACHE_NAME = "dga-offline-v112-sitetest-bridge";
+const CACHE_NAME = "dga-offline-v113-theme-soft";
 
 const PRECACHE_ASSETS = [
   "./",
@@ -53,6 +53,7 @@ const PRECACHE_ASSETS = [
   "./src/presentation/styles/style-dieu54-charts.css",
   "./src/presentation/styles/style-dga-workflow.css",
   "./src/presentation/styles/style-utilities.css",
+  "./src/presentation/styles/style-theme-soft.css",
   "./assets/image/app-icon-96.webp",
   "./assets/image/favicon-32.png",
   "./assets/image/favicon-16.png",

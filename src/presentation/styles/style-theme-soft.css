@@ -1,0 +1,45 @@
+/* style-theme-soft.css — Giao diện "Nổi mềm" (ui-theme.js, data-theme="soft"), cùng phong cách bảng màu Nổi mềm của
+   SiteTest: khung lớn nổi nhẹ, ô nhập và mục đang chọn lõm, bảng số liệu giữ phẳng. Biến màu và bóng ở tokens.css
+   (:root[data-theme="soft"]). Chỉ có tác dụng khi <html data-theme="soft">; giao diện Sáng và Tối không đổi.
+   Nạp SAU CÙNG (index.html). Màu trạng thái, màu pha, header navy giữ nguyên. :where() giữ độ ưu tiên thấp để các
+   quy tắc riêng (ô cần kiểm tra màu vàng, ô sai viền đỏ, nút nguy hiểm…) vẫn thắng. Bản in vẫn nền trắng. */
+
+@media screen {
+  /* Thanh tab chính: cùng nền trang, mục đang chọn lõm */
+  [data-theme="soft"] nav.tabs { border-bottom-color: var(--border); }
+  [data-theme="soft"] body.tabs-sidebar nav.tabs { border-right-color: var(--border); box-shadow: 3px 0 10px rgba(16, 36, 61, 0.08); }
+  [data-theme="soft"] nav.tabs button:hover:not(.active) { background: var(--surface); box-shadow: var(--soft-raise-sm); }
+  [data-theme="soft"] nav.tabs button.active { background: var(--surface-sunken); box-shadow: var(--soft-press); }
+
+  /* Thẻ nổi: chỉ khung ngoài cùng, khung lồng bên trong giữ phẳng */
+  [data-theme="soft"] .panel:not(.panel .panel) { border-color: transparent; box-shadow: var(--soft-raise); }
+
+  /* Nút: nổi, bấm thì lõm */
+  :where([data-theme="soft"]) .btn.ghost { border-color: var(--border-strong); box-shadow: var(--soft-raise-sm); }
+  :where([data-theme="soft"]) .btn.primary { box-shadow: var(--soft-raise-sm); }
+  [data-theme="soft"] .btn:active:not(:disabled) { transform: none; box-shadow: var(--soft-press); }
+
+  /* Ô nhập: lõm. :where() bọc phần :not() để độ ưu tiên bằng luật gốc "input, select, textarea" — các luật có class
+     (.needs-check, .is-invalid, :disabled) vẫn thắng. */
+  :where([data-theme="soft"]) input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"])),
+  :where([data-theme="soft"]) select,
+  :where([data-theme="soft"]) textarea {
+    background-color: var(--soft-inset);
+    box-shadow: var(--soft-press);
+  }
+  :where([data-theme="soft"]) input:focus,
+  :where([data-theme="soft"]) select:focus,
+  :where([data-theme="soft"]) textarea:focus { box-shadow: var(--soft-press), var(--focus-ring); }
+
+  /* Nhóm nút con (segmented control): rãnh lõm, mục đang chọn nổi */
+  [data-theme="soft"] :is(.cauhinh-subtabs, .quytrinh-subtabs, .input-subtabs, .quantri-subtabs) { border-color: transparent; box-shadow: var(--soft-press); }
+  [data-theme="soft"] :is(.cauhinh-subtab-btn, .quytrinh-subtab-btn, .input-subtab-btn, .quantri-subtab-btn).active { box-shadow: var(--soft-raise-sm); }
+
+  /* Menu bật ra (tài khoản, chọn giao diện) */
+  [data-theme="soft"] .user-menu { border-color: transparent; box-shadow: var(--soft-raise), var(--shadow-4); }
+}
+
+/* In: nền trắng như giao diện Sáng */
+@media print {
+  :root[data-theme="soft"] { --surface-page: #fff; --surface: #fff; --surface-raised: #fff; --surface-sunken: #f1f5f9; --soft-inset: #fff; }
+}

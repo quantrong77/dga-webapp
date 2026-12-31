@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* scripts/check-contrast.js — Kiểm tra độ tương phản WCAG của các cặp màu chữ/nền khai báo trong tokens.css, cho cả
- * giao diện sáng (:root) và tối (:root[data-theme="dark"]). Cặp nào < 4,5:1 (chữ thường, mức AA) thì báo lỗi, thoát mã 1.
+ * giao diện sáng (:root), tối (:root[data-theme="dark"]) và nổi mềm (:root[data-theme="soft"]). Cặp nào < 4,5:1 (chữ thường, mức AA) thì báo lỗi, thoát mã 1.
  *
  *   node scripts/check-contrast.js
  *
@@ -43,6 +43,7 @@ function block(selectorRe) {
 
 const light = block(/(?:^|\n)\s*:root/);
 const dark = { ...light, ...block(/:root\[data-theme="dark"\]/) };
+const soft = { ...light, ...block(/:root\[data-theme="soft"\]/) };
 
 function resolve(vars, name, depth = 0) {
   const v = vars[name];
@@ -64,7 +65,7 @@ function lum(h) {
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
 let fails = 0;
-for (const [themeName, vars] of [["sáng", light], ["tối", dark]]) {
+for (const [themeName, vars] of [["sáng", light], ["tối", dark], ["nổi mềm", soft]]) {
   console.log(`\n== Giao diện ${themeName}`);
   for (const [fg, bg, min = 4.5] of PAIRS) {
     const a = hex(resolve(vars, fg));

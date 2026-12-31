@@ -49,6 +49,7 @@
   <link rel="stylesheet" href="src/presentation/styles/style-dieu54-charts.css" />
   <link rel="stylesheet" href="src/presentation/styles/style-dga-workflow.css" />
   <link rel="stylesheet" href="src/presentation/styles/style-utilities.css" />
+  <link rel="stylesheet" href="src/presentation/styles/style-theme-soft.css" />
   <!-- Chống "trang trắng" khi mở trong Zalo/trình duyệt nhúng: nhắc mở bằng trình duyệt + báo lỗi
        khởi động thay cho trang trắng. Nạp ĐẦU TIÊN (trước mọi thư viện) để bắt cả lỗi của chúng. -->
   <script src="src/presentation/boot-guard.js"></script>
@@ -71,7 +72,7 @@
     if (typeof caches !== "undefined") {
       caches.keys().then(function(keys) {
         keys.forEach(function(k) {
-          if (k !== "dga-offline-v112-sitetest-bridge") {
+          if (k !== "dga-offline-v113-theme-soft") {
             caches.delete(k);
           }
         });
@@ -144,6 +145,7 @@
       <symbol id="icon-note" viewBox="0 0 24 24"><path d="M5 3.5h11l3 3v13.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
       <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="icon-soft" viewBox="0 0 24 24"><rect x="3.5" y="4" width="14" height="12" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 20H17a3.5 3.5 0 0 0 3.5-3.5V8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
       <symbol id="icon-external-link" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></symbol>
       <symbol id="icon-gear-loader" viewBox="6 10 100 92">
@@ -290,9 +292,24 @@
       <button type="button" class="header-icon-btn tab-btn" data-tab="phanhoi" id="navPhanHoi" title="Phản hồi" aria-label="Phản hồi" data-tooltip="Phản hồi">
         <svg class="icon-svg" aria-hidden="true"><use href="#icon-feedback"></use></svg><span class="hdr-label">Phản hồi</span>
       </button>
-      <button type="button" id="btnToggleTheme" class="header-icon-btn" title="Chuyển sang giao diện tối" aria-label="Chuyển sang giao diện tối" data-tooltip="Giao diện tối">
-        <svg class="icon-svg" aria-hidden="true"><use id="themeIconUse" href="#icon-moon"></use></svg><span class="hdr-label" id="themeLabel">Giao diện tối</span>
-      </button>
+      <!-- Chọn giao diện Sáng / Nổi mềm / Tối (setupTheme(), ui-theme.js). Điện thoại: 3 nút hiện sẵn trong menu ⋯. -->
+      <div class="theme-menu-wrap">
+        <button type="button" id="btnToggleTheme" class="header-icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="themeMenu" title="Giao diện: Sáng" aria-label="Giao diện: Sáng" data-tooltip="Giao diện">
+          <svg class="icon-svg" aria-hidden="true"><use id="themeIconUse" href="#icon-sun"></use></svg><span class="hdr-label" id="themeLabel">Giao diện</span>
+        </button>
+        <div id="themeMenu" class="user-menu theme-menu" role="group" aria-label="Giao diện">
+          <div class="user-menu-head">Giao diện</div>
+          <button type="button" class="user-menu-item theme-menu-item" data-theme-choice="light" aria-pressed="false">
+            <svg class="icon-svg" aria-hidden="true"><use href="#icon-sun"></use></svg><span>Sáng</span><svg class="icon-svg theme-check" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+          </button>
+          <button type="button" class="user-menu-item theme-menu-item" data-theme-choice="soft" aria-pressed="false">
+            <svg class="icon-svg" aria-hidden="true"><use href="#icon-soft"></use></svg><span>Nổi mềm</span><svg class="icon-svg theme-check" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+          </button>
+          <button type="button" class="user-menu-item theme-menu-item" data-theme-choice="dark" aria-pressed="false">
+            <svg class="icon-svg" aria-hidden="true"><use href="#icon-moon"></use></svg><span>Tối</span><svg class="icon-svg theme-check" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+          </button>
+        </div>
+      </div>
       <button type="button" id="btnFullscreen" class="header-icon-btn header-fullscreen-btn" title="Toàn màn hình" aria-label="Toàn màn hình" data-tooltip="Toàn màn hình" aria-pressed="false">
         <svg class="icon-svg" aria-hidden="true"><use href="#icon-maximize"></use></svg><span class="hdr-label">Toàn màn hình</span>
       </button>
